@@ -2951,12 +2951,19 @@
 					const feedback = element('div', undefined, 'warmup-feedback');
 					if (Array.isArray(question.options) && question.options.length > 0) {
 						const options = element('div', undefined, 'warmup-options');
-						for (const option of question.options) {
-							const opt = element('button', String(option), 'warmup-option');
+						for (const raw of question.options) {
+							// Choice questions store options as { id, label } objects; older
+							// warmup payloads may carry plain strings, so normalise both.
+							const option =
+								typeof raw === 'object' && raw !== null
+									? { id: String(raw.id), label: String(raw.label ?? raw.id) }
+									: { id: String(raw), label: String(raw) };
+							const opt = element('button', option.label, 'warmup-option');
 							opt.type = 'button';
+							opt.dataset.optionId = option.id;
 							opt.addEventListener('click', () => {
 								if (revealStates.get(question.id)) return;
-								selections.set(question.id, option);
+								selections.set(question.id, option.id);
 								for (const sibling of options.children) sibling.dataset.selected = 'false';
 								opt.dataset.selected = 'true';
 							});
@@ -2980,33 +2987,55 @@
 				return card;
 			}
 
+			function correctAnswerIds(answer) {
+				if (answer === null || answer === undefined) return [];
+				if (typeof answer === 'string' || typeof answer === 'number' || typeof answer === 'boolean') return [String(answer)];
+				if (typeof answer.choice !== 'undefined') return [String(answer.choice)];
+				if (Array.isArray(answer.choices)) return answer.choices.map(String);
+				return [];
+			}
+
 			function revealWarmup(question, selections, feedback, optionsHost, button) {
 				if (button.dataset.busy === 'true') return;
 				button.dataset.busy = 'true';
 				button.disabled = true;
 				const selected = selections.get(question.id);
+				const correctIds = correctAnswerIds(question.correctAnswer);
 				if (optionsHost) {
 					for (const child of optionsHost.children) {
 						child.disabled = true;
-						if (child.textContent === String(question.correctAnswer)) {
+						const optionId = child.dataset.optionId;
+						if (correctIds.includes(optionId)) {
 							child.dataset.correct = 'true';
-						} else if (child.textContent === String(selected) && selected !== question.correctAnswer) {
+						} else if (optionId === selected && !correctIds.includes(optionId)) {
 							child.dataset.incorrect = 'true';
 						}
 					}
 				}
 				feedback.replaceChildren();
-				if (selected !== undefined && selected !== question.correctAnswer) {
-					feedback.append(element('p', `Your answer: ${selected}`, 'warmup-self-warn'));
+				if (selected !== undefined && !correctIds.includes(selected)) {
+					const chosenLabel = labelForOption(question, selected);
+					feedback.append(element('p', `Your answer: ${chosenLabel}`, 'warmup-self-warn'));
 				}
 				feedback.append(
-					element('p', `Correct answer: ${formatWarmupAnswer(question.correctAnswer)}`, 'warmup-self-good'),
+					element('p', `Correct answer: ${formatWarmupAnswer(question)}`, 'warmup-self-good'),
 					element('p', question.rationale || '', 'muted'),
 				);
 			}
 
-			function formatWarmupAnswer(answer) {
+			function labelForOption(question, optionId) {
+				const match = (question.options ?? []).find((option) => String(option?.id) === String(optionId));
+				return match?.label ?? optionId;
+			}
+
+			function formatWarmupAnswer(question) {
+				const answer = question.correctAnswer;
 				if (answer === null || answer === undefined) return '—';
+				const ids = correctAnswerIds(answer);
+				if (ids.length > 0) {
+					const labels = ids.map((optionId) => labelForOption(question, optionId));
+					return labels.join('; ');
+				}
 				if (typeof answer === 'string' || typeof answer === 'number' || typeof answer === 'boolean') {
 					return String(answer);
 				}

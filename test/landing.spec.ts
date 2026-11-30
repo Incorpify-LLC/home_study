@@ -58,6 +58,15 @@ describe('Access-protected application shell', () => {
 		expect(page).not.toContain('root.querySelector');
 	});
 
+	it('renders warmup MCQ options by id and label, never as raw objects', async () => {
+		const response = await SELF.fetch('https://study.saneax.in/');
+		const page = await response.text();
+		const warmupRenderer = page.slice(page.indexOf('function renderWarmupCard'), page.indexOf('function revealWarmup'));
+
+		expect(warmupRenderer).toContain('option.label');
+		expect(warmupRenderer).not.toContain('String(option),');
+	});
+
 	it('keeps one-time enrolment codes out of request URLs and browser history', async () => {
 		const response = await SELF.fetch('https://study.saneax.in/');
 		const page = await response.text();

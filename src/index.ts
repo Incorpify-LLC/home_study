@@ -38,7 +38,7 @@ interface Env {
 
 const securityHeaders = {
 	'content-security-policy':
-		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-vE6OsTUUkAl7li4Ct8rxyTtYnpgjkv25UVHF/apE8ds='; style-src 'self' 'sha256-DKmC8YU7gfMF6vFlsasZse7KU4f1ZsjeziwzNCoT2VI='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
+		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-wh4lY8r+k0hmSgsd49YU/12vomf4DsFkfolT8Xkmlio='; style-src 'self' 'sha256-DKmC8YU7gfMF6vFlsasZse7KU4f1ZsjeziwzNCoT2VI='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
 	'cross-origin-opener-policy': 'same-origin',
 	'cross-origin-resource-policy': 'same-origin',
 	'permissions-policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
