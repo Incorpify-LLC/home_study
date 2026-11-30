@@ -1001,6 +1001,48 @@
 			.study-toolbar .subject-tabs {
 				margin: 0;
 			}
+			.video-lesson {
+				padding: clamp(18px, 3vw, 30px) var(--space-5);
+				border-bottom: 1px solid var(--line);
+				background: var(--surface-sunken);
+			}
+			.video-heading {
+				display: flex;
+				align-items: end;
+				justify-content: space-between;
+				gap: var(--space-3);
+				width: min(100%, 1280px);
+				margin: 0 auto var(--space-3);
+			}
+			.video-heading h3 {
+				margin: 6px 0 0;
+				font-size: 1.2rem;
+			}
+			.video-heading p {
+				margin: 4px 0 0;
+			}
+			.video-frame {
+				box-sizing: content-box;
+				width: min(100%, 1280px);
+				min-width: 200px;
+				aspect-ratio: 16 / 9;
+				min-height: 200px;
+				margin: 0 auto;
+				overflow: hidden;
+				border: 1px solid var(--line-strong);
+				border-radius: var(--radius);
+				background: #000;
+				box-shadow: var(--shadow-sm);
+			}
+			.video-frame iframe {
+				display: block;
+				width: 100%;
+				height: 100%;
+				border: 0;
+			}
+			.video-source {
+				white-space: nowrap;
+			}
 			.study-workbench {
 				display: grid;
 				grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.28fr);
@@ -1423,10 +1465,18 @@
 					width: 100%;
 				}
 				.study-hero,
-				.study-toolbar {
+				.study-toolbar,
+				.video-heading {
 					align-items: flex-start;
 					flex-direction: column;
+				}
+				.study-hero,
+				.study-toolbar,
+				.video-lesson {
 					padding: var(--space-4);
+				}
+				.video-source {
+					white-space: normal;
 				}
 				.study-toolbar,
 				.study-toolbar .subject-tabs,
@@ -1851,6 +1901,27 @@
 											Focus on questions
 										</button>
 									</div>
+									<section class="video-lesson" data-field="video-section" aria-labelledby="assignment-video-title">
+										<div class="video-heading">
+											<div>
+												<div class="section-kicker"><span>▶</span> Watch</div>
+												<h3 id="assignment-video-title" data-field="video-title"></h3>
+												<p class="muted">Use this lesson as a reference, then solve the questions yourself.</p>
+											</div>
+											<a class="video-source" data-field="video-source" target="_blank" rel="noopener noreferrer"></a>
+										</div>
+										<div class="video-frame">
+											<iframe
+												data-field="video-frame"
+												width="1280"
+												height="720"
+												loading="lazy"
+												referrerpolicy="strict-origin-when-cross-origin"
+												allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+												allowfullscreen
+											></iframe>
+										</div>
+									</section>
 									<div class="study-workbench" data-reference="visible">
 										<article id="lesson-reference" class="lesson-reference" aria-labelledby="lesson-title">
 											<div class="section-kicker"><span>01</span> Understand</div>
@@ -2121,6 +2192,17 @@
 				}
 				for (const panel of shell.querySelectorAll(`[data-workspace-panel="${scope}"]`)) {
 					panel.hidden = panel.dataset.workspacePage !== page;
+				}
+				if (scope === 'student') {
+					const videoFrame = shell.querySelector('[data-field="video-frame"]');
+					if (
+						videoFrame &&
+						page === 'study' &&
+						videoFrame.dataset.embedUrl &&
+						videoFrame.getAttribute('src') !== videoFrame.dataset.embedUrl
+					)
+						videoFrame.src = videoFrame.dataset.embedUrl;
+					else if (videoFrame && page !== 'study') videoFrame.removeAttribute('src');
 				}
 				if (focus) target.focus();
 			}
@@ -3505,7 +3587,21 @@
 				set('example-answer', assignment.lesson.workedExample.answer);
 				set('practice-advice', assignment.lesson.practiceAdvice);
 
-				const points = document.querySelector('[data-field="key-points"]');
+				const video = assignment.video;
+				if (!video || !/^[A-Za-z0-9_-]{11}$/.test(video.id) || video.minimumHeight < 720) {
+					throw new Error('This assignment does not have a verified 720p video reference.');
+				}
+				const videoTitle = learningWorkspace.querySelector('[data-field="video-title"]');
+				const videoSource = learningWorkspace.querySelector('[data-field="video-source"]');
+				const videoFrame = learningWorkspace.querySelector('[data-field="video-frame"]');
+				videoTitle.textContent = video.title;
+				videoSource.textContent = `YouTube · ${video.channel}`;
+				videoSource.href = `https://www.youtube.com/watch?v=${video.id}`;
+				videoFrame.title = `${video.title} — ${video.channel}`;
+				videoFrame.dataset.embedUrl = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0`;
+				videoFrame.src = videoFrame.dataset.embedUrl;
+
+				const points = learningWorkspace.querySelector('[data-field="key-points"]');
 				points.replaceChildren();
 				for (const point of assignment.lesson.keyPoints) points.append(element('li', point));
 

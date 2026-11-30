@@ -19,6 +19,8 @@ describe('Access-protected application shell', () => {
 		expect(policy).toContain(`style-src 'self' 'sha256-${await sha256Source(style!)}'`);
 		expect(policy).toContain(`script-src 'self' 'sha256-${await sha256Source(script!)}'`);
 		expect(policy).toContain("frame-ancestors 'none'");
+		expect(policy).toContain('frame-src https://www.youtube-nocookie.com');
+		expect(policy).not.toContain('frame-src https://www.youtube.com');
 		const scriptPolicy = policy.match(/script-src[^;]*/)?.[0] ?? '';
 		expect(scriptPolicy).not.toContain("'unsafe-inline'");
 		expect(scriptPolicy).not.toContain("'unsafe-eval'");
@@ -37,6 +39,23 @@ describe('Access-protected application shell', () => {
 		expect(page).toContain('<title>Home Study</title>');
 		expect(page).toContain('Private family workspace');
 		expect(page).toContain('Checking secure access');
+	});
+
+	it('provides a responsive privacy-enhanced 720p assignment video player', async () => {
+		const response = await SELF.fetch('https://study.saneax.in/');
+		const page = await response.text();
+
+		expect(page).toContain('data-field="video-frame"');
+		expect(page).toContain('width="1280"');
+		expect(page).toContain('height="720"');
+		expect(page).toContain('box-sizing: content-box');
+		expect(page).toContain('min-width: 200px');
+		expect(page).toContain('min-height: 200px');
+		expect(page).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+		expect(page).toContain('https://www.youtube-nocookie.com/embed/${video.id}?rel=0');
+		expect(page).toContain("videoFrame.removeAttribute('src')");
+		expect(page).not.toContain('allow="accelerometer; autoplay;');
+		expect(page).not.toContain('root.querySelector');
 	});
 
 	it('keeps one-time enrolment codes out of request URLs and browser history', async () => {

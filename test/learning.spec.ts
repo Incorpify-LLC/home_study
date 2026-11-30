@@ -80,9 +80,29 @@ describe('sequential chapter progression', () => {
 			headers: accessHeaders('student-d@example.test'),
 		});
 		expect(current.status).toBe(200);
-		const body = (await current.json()) as { assignment: { id: string; sequence: number; totalModules: number } };
+		const body = (await current.json()) as {
+			assignment: {
+				id: string;
+				sequence: number;
+				totalModules: number;
+				video: {
+					id: string;
+					title: string;
+					channel: string;
+					watchUrl: string;
+					embedUrl: string;
+					minimumHeight: number;
+				};
+			};
+		};
 		expect(body.assignment.sequence).toBe(1);
 		expect(body.assignment.totalModules).toBe(11);
+		expect(body.assignment.video.id).toMatch(/^[A-Za-z0-9_-]{11}$/);
+		expect(body.assignment.video.title.length).toBeGreaterThan(0);
+		expect(body.assignment.video.channel.length).toBeGreaterThan(0);
+		expect(body.assignment.video.watchUrl).toBe(`https://www.youtube.com/watch?v=${body.assignment.video.id}`);
+		expect(body.assignment.video.embedUrl).toBe(`https://www.youtube-nocookie.com/embed/${body.assignment.video.id}?rel=0`);
+		expect(body.assignment.video.minimumHeight).toBe(720);
 
 		const blocked = await SELF.fetch('https://study.saneax.in/api/learning/next?subject=Mathematics', {
 			method: 'POST',
@@ -355,6 +375,27 @@ describe('reviewed learning assignment', () => {
 			expect(payload.assignment.title).toContain(expected.title);
 			expect(payload.assignment.questions).toHaveLength(expected.count);
 		}
+	});
+
+	it('keeps submitted history readable when its assignment template has been retired', async () => {
+		await env.DB.prepare(
+			`INSERT INTO assignments
+			   (id, student_id, assigned_for, status, estimated_minutes, template_id, started_at, submitted_at)
+			 VALUES
+			   ('assignment-retired-template', 'student-e', '2026-11-01', 'submitted', 30,
+			    'template-x-chem-acids-bases-salts', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+		).run();
+
+		const detail = await SELF.fetch('https://study.saneax.in/api/learning/history/assignment-retired-template', {
+			headers: accessHeaders('student-e@example.test'),
+		});
+		expect(detail.status).toBe(200);
+		const payload = (await detail.json()) as {
+			assignment: { video: { id: string; embedUrl: string; minimumHeight: number } };
+		};
+		expect(payload.assignment.video.id).toMatch(/^[A-Za-z0-9_-]{11}$/);
+		expect(payload.assignment.video.embedUrl).toBe(`https://www.youtube-nocookie.com/embed/${payload.assignment.video.id}?rel=0`);
+		expect(payload.assignment.video.minimumHeight).toBe(720);
 	});
 
 	it('saves and resumes a draft response', async () => {

@@ -38,7 +38,7 @@ interface Env {
 
 const securityHeaders = {
 	'content-security-policy':
-		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-x0o28eJs4ToFeQpVkozUHLQsRHGPuxcv5jC3da3wOm8='; style-src 'self' 'sha256-9Nq4TE0nUK8feiuaznxdCToxDpAN86wKjlV8xTTxV+U='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
+		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-vE6OsTUUkAl7li4Ct8rxyTtYnpgjkv25UVHF/apE8ds='; style-src 'self' 'sha256-DKmC8YU7gfMF6vFlsasZse7KU4f1ZsjeziwzNCoT2VI='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
 	'cross-origin-opener-policy': 'same-origin',
 	'cross-origin-resource-policy': 'same-origin',
 	'permissions-policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
@@ -106,6 +106,13 @@ type AssignmentRecord = {
 	keyPointsJson: string;
 	workedExampleJson: string;
 	practiceAdvice: string;
+};
+
+type AssignmentVideoResource = {
+	youtubeVideoId: string;
+	videoTitle: string;
+	channelTitle: string;
+	minimumHeight: number;
 };
 
 type QuestionRecord = {
@@ -531,8 +538,21 @@ async function resultForAssignment(env: Env, assignmentId: string): Promise<Reco
 	};
 }
 
+async function assignmentVideo(env: Env, templateId: string): Promise<AssignmentVideoResource | null> {
+	return env.DB.prepare(
+		`SELECT youtube_video_id AS youtubeVideoId,
+		        video_title AS videoTitle,
+		        channel_title AS channelTitle,
+		        minimum_height AS minimumHeight
+		 FROM assignment_video_resources
+		 WHERE template_id = ? AND active = 1`,
+	)
+		.bind(templateId)
+		.first<AssignmentVideoResource>();
+}
+
 async function assignmentPayload(env: Env, assignment: AssignmentRecord): Promise<Record<string, unknown>> {
-	const [questions, totalRow] = await Promise.all([
+	const [questions, totalRow, video] = await Promise.all([
 		assignmentQuestions(env, assignment.id),
 		env.DB.prepare(
 			`SELECT COUNT(*) AS total
@@ -541,7 +561,12 @@ async function assignmentPayload(env: Env, assignment: AssignmentRecord): Promis
 		)
 			.bind(assignment.classLevel, assignment.subject)
 			.first<{ total: number }>(),
+		assignmentVideo(env, assignment.templateId),
 	]);
+	if (!video) throw new Error(`Missing video resource for assignment template ${assignment.templateId}.`);
+	if (!/^[A-Za-z0-9_-]{11}$/.test(video.youtubeVideoId) || video.minimumHeight < 720) {
+		throw new Error(`Invalid video resource for assignment template ${assignment.templateId}.`);
+	}
 	const totalModules = totalRow?.total ?? 0;
 	const payload: Record<string, unknown> = {
 		id: assignment.id,
@@ -554,6 +579,14 @@ async function assignmentPayload(env: Env, assignment: AssignmentRecord): Promis
 		instructions: assignment.instructions,
 		estimatedMinutes: assignment.estimatedMinutes,
 		status: assignment.status,
+		video: {
+			id: video.youtubeVideoId,
+			title: video.videoTitle,
+			channel: video.channelTitle,
+			watchUrl: `https://www.youtube.com/watch?v=${video.youtubeVideoId}`,
+			embedUrl: `https://www.youtube-nocookie.com/embed/${video.youtubeVideoId}?rel=0`,
+			minimumHeight: video.minimumHeight,
+		},
 		lesson: {
 			title: assignment.moduleTitle,
 			overview: assignment.overview,
