@@ -9,6 +9,7 @@
  */
 
 import { addDays, buildSchedule, isoWeekday, type ChapterRef, type ScheduleEntry } from './scheduler';
+import { effectivePlanStart } from './reset';
 
 export type PlanEnv = { DB: D1Database };
 
@@ -205,10 +206,16 @@ export async function reschedulePlan(
 	const settings = settingsOverride ?? (await loadSettings(env, studentId));
 	const pending = await pendingChapters(env, studentId);
 	const today = istToday();
-	const capacityToday = Math.max(0, capacityForDate(settings, today) - (await minutesAlreadyDoneToday(env, studentId, today)));
+	// December 2026 reset: until the reset start date, the calendar begins on
+	// that date rather than today, so the day before carries no scheduled work.
+	const startDate = effectivePlanStart(today);
+	const capacityToday =
+		startDate === today
+			? Math.max(0, capacityForDate(settings, today) - (await minutesAlreadyDoneToday(env, studentId, today)))
+			: undefined;
 
 	const schedule = buildSchedule({
-		startDate: today,
+		startDate,
 		days: settings.horizonDays,
 		weekdayMinutes: settings.weekdayMinutes,
 		weekendMinutes: settings.weekendMinutes,
@@ -219,7 +226,7 @@ export async function reschedulePlan(
 			templateId: chapter.templateId,
 			estimatedMinutes: chapter.estimatedMinutes,
 		})),
-		capacityOverrides: { [today]: capacityToday },
+		capacityOverrides: capacityToday === undefined ? undefined : { [today]: capacityToday },
 	});
 
 	const previous = await env.DB.prepare(`SELECT COALESCE(MAX(revision), 0) AS revision FROM study_plans WHERE student_id = ?`)
@@ -227,7 +234,7 @@ export async function reschedulePlan(
 		.first<{ revision: number }>();
 	const revision = (previous?.revision ?? 0) + 1;
 	const planId = crypto.randomUUID();
-	const endDate = addDays(today, settings.horizonDays - 1);
+	const endDate = addDays(startDate, settings.horizonDays - 1);
 
 	const statements = [
 		env.DB.prepare(`UPDATE study_plans SET active = 0 WHERE student_id = ? AND active = 1`).bind(studentId),
@@ -239,7 +246,7 @@ export async function reschedulePlan(
 			planId,
 			studentId,
 			revision,
-			today,
+			startDate,
 			endDate,
 			settings.weekdayMinutes,
 			settings.weekendMinutes,

@@ -2,6 +2,7 @@ import {
 	ensureFreshPlan,
 	exerciseForParent,
 	istToday,
+	pendingChapters,
 	reschedulePlan,
 	saveSettings,
 	todaysTemplateIds,
@@ -9,6 +10,7 @@ import {
 	type PlanEnv,
 } from './plan';
 import { demoState, switchDemoClass, resetDemoProgress } from './demo';
+import { PLAN_START_DATE, WARMUP_DATE, isWarmupDay } from './reset';
 import { addHeroReward, awardSubmissionXp, completeCorrections, heroSummary, markExcusedDay, type HeroEnv } from './hero';
 import { scoreMatching, scoreMultipleSelect, scoreNumeric } from './board/grade';
 import { boardParitySnapshot } from './board/assemble';
@@ -36,7 +38,7 @@ interface Env {
 
 const securityHeaders = {
 	'content-security-policy':
-		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-hNPvko2wbT2lIq9wPJwP4e6UyXjJue9rO3rTAqCQS7A='; style-src 'self' 'sha256-tmgchNk0PMIpRWNOrcP6XaRUJ6sHR0GHScV3y8/BYiE='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
+		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-x0o28eJs4ToFeQpVkozUHLQsRHGPuxcv5jC3da3wOm8='; style-src 'self' 'sha256-9Nq4TE0nUK8feiuaznxdCToxDpAN86wKjlV8xTTxV+U='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
 	'cross-origin-opener-policy': 'same-origin',
 	'cross-origin-resource-policy': 'same-origin',
 	'permissions-policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
@@ -1233,6 +1235,104 @@ async function learnerPlan(request: Request, env: Env): Promise<Response> {
 			days: view.plan.days,
 		},
 		today: day ?? { date: today, capacityMinutes: 0, allocatedMinutes: 0, entries: [] },
+		warmup: { active: isWarmupDay(today), date: WARMUP_DATE, planStartsOn: PLAN_START_DATE },
+	});
+}
+
+/**
+ * Warmup day (30 November 2026): light, unscored exercises instead of
+ * scheduled chapters. For each subject the learner carries, the learner gets a
+ * few questions from their most recently submitted chapter (revision) or, if
+ * nothing is submitted yet in that subject, from the first chapter waiting in
+ * the new plan (preview). Nothing is persisted and no curriculum is consumed.
+ */
+async function warmupExercises(request: Request, env: Env): Promise<Response> {
+	const user = await authenticatedUser(request, env);
+	const denied = studentOnly(user);
+	if (denied || !user)
+		return denied ?? json({ error: 'not_authenticated', message: 'A valid Cloudflare Access session is required.' }, 401);
+
+	if (!isWarmupDay(istToday())) {
+		return json({ error: 'not_warmup_day', message: 'Warmup exercises are only available on the warmup day.' }, 404);
+	}
+
+	const pending = (await pendingChapters(env as PlanEnv, user.id)) as unknown as Array<{
+		subject: string;
+		templateId: string;
+		sequence: number;
+		title: string;
+	}>;
+	type SubmittedChapter = { templateId: string; title: string; subject: string; sequence: number };
+	type ChapterPick = { subject: string; templateId: string; title: string; sequence: number };
+
+	const exercises: Array<Record<string, unknown>> = [];
+	for (const subject of [...new Set(pending.map((chapter) => chapter.subject))].sort().slice(0, 4)) {
+		const submitted =
+			(await env.DB.prepare(
+				`SELECT assignment_templates.id AS templateId,
+			        assignment_templates.title,
+			        assignment_templates.subject,
+			        assignment_templates.sequence
+			 FROM assignments
+			 JOIN assignment_templates ON assignment_templates.id = assignments.template_id
+			 WHERE assignments.student_id = ?
+			   AND assignment_templates.subject = ?
+			   AND assignments.status IN ('submitted', 'reviewed')
+			 ORDER BY COALESCE(assignments.submitted_at, assignments.created_at) DESC
+			 LIMIT 1`,
+			)
+				.bind(user.id, subject)
+				.first<SubmittedChapter>()) ?? null;
+
+		const preview = pending.find((chapter) => chapter.subject === subject) ?? null;
+		const template: ChapterPick | null = (submitted ?? preview) as ChapterPick | null;
+		if (!template) continue;
+
+		const questions = await env.DB.prepare(
+			`SELECT questions.id,
+			        questions.question_type AS type,
+			        questions.prompt,
+			        questions.options_json AS optionsJson,
+			        questions.answer_json AS answerJson,
+			        questions.rationale
+			 FROM assignment_template_items
+			 JOIN questions ON questions.id = assignment_template_items.question_id
+			 WHERE assignment_template_items.template_id = ?
+			 ORDER BY assignment_template_items.position
+			 LIMIT 3`,
+		)
+			.bind(template.templateId)
+			.all<{
+				id: string;
+				type: string;
+				prompt: string;
+				optionsJson: string | null;
+				answerJson: string;
+				rationale: string;
+			}>();
+
+		if (questions.results.length === 0) continue;
+
+		exercises.push({
+			subject,
+			mode: submitted ? 'revision' : 'preview',
+			chapterTitle: template.title,
+			sequence: template.sequence,
+			estimatedMinutes: Math.min(15, questions.results.length * 5),
+			questions: questions.results.map((question) => ({
+				id: question.id,
+				type: question.type,
+				prompt: question.prompt,
+				options: question.optionsJson ? (JSON.parse(question.optionsJson) as unknown) : null,
+				correctAnswer: JSON.parse(question.answerJson) as unknown,
+				rationale: question.rationale,
+			})),
+		});
+	}
+
+	return json({
+		warmup: { date: WARMUP_DATE, planStartsOn: PLAN_START_DATE },
+		exercises,
 	});
 }
 
@@ -1567,6 +1667,10 @@ export default {
 
 		if (pathname === '/api/learning/plan' && request.method === 'GET') {
 			return learnerPlan(request, env);
+		}
+
+		if (pathname === '/api/learning/warmup' && request.method === 'GET') {
+			return warmupExercises(request, env);
 		}
 
 		if (pathname === '/api/learning/hero' && request.method === 'GET') {

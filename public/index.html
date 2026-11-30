@@ -748,6 +748,76 @@
 				gap: var(--space-3);
 				flex-wrap: wrap;
 			}
+			.warmup-card {
+				display: flex;
+				flex-direction: column;
+				gap: var(--space-3);
+				padding: 14px;
+				margin-top: 12px;
+				border: 1px solid var(--line-strong);
+				border-radius: var(--radius);
+				background: var(--surface);
+			}
+			.warmup-head {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: var(--space-3);
+				flex-wrap: wrap;
+			}
+			.warmup-question {
+				display: flex;
+				flex-direction: column;
+				gap: var(--space-2);
+				padding-top: var(--space-2);
+				border-top: 1px dashed var(--line);
+			}
+			.warmup-options {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+				gap: 8px;
+			}
+			.warmup-option {
+				text-align: left;
+				padding: 10px 12px;
+				border: 1px solid var(--line-strong);
+				border-radius: var(--radius-sm);
+				background: var(--surface-sunken);
+				color: var(--ink);
+				font: inherit;
+				cursor: pointer;
+			}
+			.warmup-option[data-selected='true'] {
+				border-color: var(--brand);
+				background: var(--brand-tint);
+			}
+			.warmup-option[data-correct='true'] {
+				border-color: color-mix(in srgb, var(--good) 50%, var(--line));
+				background: var(--good-tint);
+			}
+			.warmup-option[data-incorrect='true'] {
+				border-color: color-mix(in srgb, var(--warn) 50%, var(--line));
+				background: var(--warn-tint);
+			}
+			.warmup-option:disabled {
+				cursor: default;
+			}
+			.warmup-feedback {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				padding-top: 4px;
+			}
+			.warmup-self-good {
+				color: var(--good);
+				font-weight: 600;
+				margin: 0;
+			}
+			.warmup-self-warn {
+				color: var(--warn);
+				font-weight: 600;
+				margin: 0;
+			}
 			.plan-entry {
 				display: flex;
 				justify-content: space-between;
@@ -2719,6 +2789,10 @@
 					todayList.replaceChildren(element('p', body?.message || 'Your calendar could not be loaded.', 'notice'));
 					return;
 				}
+				if (body.warmup && body.warmup.active) {
+					await renderWarmupDay(body.warmup);
+					return;
+				}
 				todaySummary.textContent = `${body.today.allocatedMinutes} of ${body.today.capacityMinutes} planned minutes today`;
 				const scheduledPercent = body.today.capacityMinutes ? (body.today.allocatedMinutes / body.today.capacityMinutes) * 100 : 0;
 				setProgress(todayProgress, scheduledPercent, "of today's minutes scheduled");
@@ -2748,6 +2822,116 @@
 					head.append(stateChip);
 					card.append(head, element('p', entry.title, 'muted'));
 					todayList.append(card);
+				}
+			}
+
+			async function renderWarmupDay(warmupMeta) {
+				const startLabel = formatDay(warmupMeta.planStartsOn);
+				todaySummary.textContent = `Warmup day — your new plan starts on ${startLabel}`;
+				setProgress(todayProgress, 0, 'warmup day');
+
+				const notice = element(
+					'p',
+					`Today is a warmup. A few light questions to stretch your mind before the new plan starts on ${startLabel}. Nothing is scored and the curriculum doesn't move — just have a look.`,
+					'notice',
+				);
+				todayList.replaceChildren(notice);
+
+				const { ok, body } = await fetchJson('/api/learning/warmup');
+				if (!ok) {
+					todayList.append(element('p', body?.message || 'Warmup exercises could not be loaded right now.', 'notice'));
+					return;
+				}
+				if (!body.exercises || body.exercises.length === 0) {
+					todayList.append(element('p', 'No warmup questions are available yet — enjoy the rest of your day.', 'notice'));
+					return;
+				}
+
+				for (const exercise of body.exercises) {
+					todayList.append(renderWarmupCard(exercise));
+				}
+			}
+
+			function renderWarmupCard(exercise) {
+				const card = element('article', undefined, 'warmup-card');
+				const head = element('header', undefined, 'warmup-head');
+				head.append(element('strong', `${exercise.subject} · Chapter ${exercise.sequence}`));
+				const mode = exercise.mode === 'revision' ? 'Revision warmup' : 'Preview warmup';
+				head.append(element('span', `${mode} · ${exercise.estimatedMinutes} min`, 'badge'));
+				card.append(head, element('p', exercise.chapterTitle, 'muted'));
+
+				const selections = new Map();
+				const revealStates = new Map();
+				const questionNodes = exercise.questions.map((question, index) => {
+					const wrapper = element('section', undefined, 'warmup-question');
+					wrapper.append(element('strong', `Q${index + 1}.`), element('span', ` ${question.prompt}`));
+
+					const feedback = element('div', undefined, 'warmup-feedback');
+					if (Array.isArray(question.options) && question.options.length > 0) {
+						const options = element('div', undefined, 'warmup-options');
+						for (const option of question.options) {
+							const opt = element('button', String(option), 'warmup-option');
+							opt.type = 'button';
+							opt.addEventListener('click', () => {
+								if (revealStates.get(question.id)) return;
+								selections.set(question.id, option);
+								for (const sibling of options.children) sibling.dataset.selected = 'false';
+								opt.dataset.selected = 'true';
+							});
+							options.append(opt);
+						}
+						wrapper.append(options);
+						const reveal = element('button', 'Check answer', 'secondary small');
+						reveal.type = 'button';
+						reveal.addEventListener('click', () => revealWarmup(question, selections, feedback, options, reveal));
+						wrapper.append(reveal);
+					} else {
+						const reveal = element('button', 'Reveal answer', 'secondary small');
+						reveal.type = 'button';
+						reveal.addEventListener('click', () => revealWarmup(question, selections, feedback, null, reveal));
+						wrapper.append(reveal);
+					}
+					wrapper.append(feedback);
+					return wrapper;
+				});
+				card.append(...questionNodes);
+				return card;
+			}
+
+			function revealWarmup(question, selections, feedback, optionsHost, button) {
+				if (button.dataset.busy === 'true') return;
+				button.dataset.busy = 'true';
+				button.disabled = true;
+				const selected = selections.get(question.id);
+				if (optionsHost) {
+					for (const child of optionsHost.children) {
+						child.disabled = true;
+						if (child.textContent === String(question.correctAnswer)) {
+							child.dataset.correct = 'true';
+						} else if (child.textContent === String(selected) && selected !== question.correctAnswer) {
+							child.dataset.incorrect = 'true';
+						}
+					}
+				}
+				feedback.replaceChildren();
+				if (selected !== undefined && selected !== question.correctAnswer) {
+					feedback.append(element('p', `Your answer: ${selected}`, 'warmup-self-warn'));
+				}
+				feedback.append(
+					element('p', `Correct answer: ${formatWarmupAnswer(question.correctAnswer)}`, 'warmup-self-good'),
+					element('p', question.rationale || '', 'muted'),
+				);
+			}
+
+			function formatWarmupAnswer(answer) {
+				if (answer === null || answer === undefined) return '—';
+				if (typeof answer === 'string' || typeof answer === 'number' || typeof answer === 'boolean') {
+					return String(answer);
+				}
+				try {
+					return JSON.stringify(answer);
+				} catch {
+					return '—';
 				}
 			}
 
