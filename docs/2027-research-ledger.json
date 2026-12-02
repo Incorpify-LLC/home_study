@@ -1,0 +1,29 @@
+{
+	"version": 1,
+	"sources": [
+		{
+			"id": 1,
+			"url": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+			"title": "ICSE Mathematics (51) Examination Year 2027 syllabus",
+			"accessed": "2026-12-02"
+		},
+		{
+			"id": 2,
+			"url": "https://cisce.org/wp-content/uploads/2025/03/10.-Physics.pdf",
+			"title": "ICSE Science (52) Physics Examination Year 2027 syllabus",
+			"accessed": "2026-12-02"
+		},
+		{
+			"id": 3,
+			"url": "https://cisce.org/wp-content/uploads/2025/04/14.-ISC-Commerce.doc.pdf",
+			"title": "ISC Commerce (857) Examination Year 2027 syllabus",
+			"accessed": "2026-12-02"
+		},
+		{
+			"id": 4,
+			"url": "https://cisce.org/wp-content/uploads/2025/04/15.-ISC-Accountancy.docx.pdf",
+			"title": "ISC Accountancy (858) Examination Year 2027 syllabus",
+			"accessed": "2026-12-02"
+		}
+	]
+}

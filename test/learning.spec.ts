@@ -18,6 +18,15 @@ function accessHeaders(email: string, json = false): HeadersInit {
 	};
 }
 
+async function answerFor(question: { id: string; type: string }): Promise<Record<string, unknown>> {
+	const row = await env.DB.prepare('SELECT answer_json AS answerJson FROM questions WHERE id = ?')
+		.bind(question.id)
+		.first<{ answerJson: string }>();
+	expect(row).not.toBeNull();
+	const stored = JSON.parse(row!.answerJson) as Record<string, unknown>;
+	return question.type === 'short_response' || question.type === 'long_response' ? { text: stored.modelAnswer } : stored;
+}
+
 beforeAll(async () => {
 	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 	await env.DB.batch([
@@ -336,7 +345,14 @@ describe('reviewed learning assignment', () => {
 		expect(payload.assignment.status).toBe('assigned');
 		expect(payload.assignment.lesson.keyPoints.length).toBeGreaterThanOrEqual(3);
 		expect(payload.assignment.lesson.workedExample.steps.length).toBeGreaterThanOrEqual(2);
-		expect(payload.assignment.questions).toHaveLength(6);
+		expect(payload.assignment.questions).toHaveLength(5);
+		expect(payload.assignment.questions.map((question) => question.type).sort()).toEqual([
+			'long_response',
+			'short_response',
+			'short_response',
+			'single_choice',
+			'single_choice',
+		]);
 		for (const question of payload.assignment.questions) {
 			expect(question).not.toHaveProperty('answer');
 			expect(question).not.toHaveProperty('rationale');
@@ -357,7 +373,7 @@ describe('reviewed learning assignment', () => {
 				classLevel: 'XII',
 				subject: 'Accountancy',
 				title: 'Partnership fundamentals',
-				count: 6,
+				count: 5,
 			},
 		];
 		for (const expected of cases) {
@@ -434,20 +450,20 @@ describe('reviewed learning assignment', () => {
 			headers: accessHeaders(studentEmail),
 		});
 		const body = (await current.json()) as { assignment: { id: string; questions: Array<{ id: string; type: string }> } };
-		const numeric = body.assignment.questions.find((item) => item.type === 'numeric');
-		expect(numeric).toBeDefined();
+		const written = body.assignment.questions.find((item) => item.type === 'short_response');
+		expect(written).toBeDefined();
 
 		const invalid = await SELF.fetch(`https://study.saneax.in/api/learning/assignments/${body.assignment.id}/responses`, {
 			method: 'PUT',
 			headers: accessHeaders(studentEmail, true),
-			body: JSON.stringify({ questionId: numeric?.id, answer: { value: 'not-a-number' } }),
+			body: JSON.stringify({ questionId: written?.id, answer: { text: '' } }),
 		});
 		expect(invalid.status).toBe(400);
 
 		const other = await SELF.fetch(`https://study.saneax.in/api/learning/assignments/${body.assignment.id}/responses`, {
 			method: 'PUT',
 			headers: accessHeaders('student-b@example.test', true),
-			body: JSON.stringify({ questionId: numeric?.id, answer: { value: 1 } }),
+			body: JSON.stringify({ questionId: written?.id, answer: { text: 'A valid response' } }),
 		});
 		expect(other.status).toBe(404);
 	});
@@ -466,22 +482,20 @@ describe('reviewed learning assignment', () => {
 		});
 		expect(incomplete.status).toBe(409);
 
-		const answers: Record<string, { choice: string } | { value: number }> = {
-			'viii-rational-between': { choice: 'b' },
-			'viii-rational-add': { value: 0.75 },
-			'viii-rational-inverse': { choice: 'c' },
-			'viii-exponent-product': { value: 27 },
-			'viii-exponent-negative': { value: 0.125 },
-			'viii-rational-word': { value: 0.25 },
-		};
-		answers['viii-rational-word'] = { value: 0.5 };
-
 		for (const [index, question] of body.assignment.questions.entries()) {
-			const confidence = [5, 1, 3, 5, 3, 5][index];
+			const confidence = [5, 1, 3, 5, 3][index];
+			let answer = await answerFor(question);
+			if (index === 0) {
+				const row = await env.DB.prepare('SELECT options_json AS optionsJson FROM questions WHERE id = ?')
+					.bind(question.id)
+					.first<{ optionsJson: string }>();
+				const options = JSON.parse(row!.optionsJson) as Array<{ id: string }>;
+				answer = { choice: options.find((option) => option.id !== answer.choice)!.id };
+			}
 			const response = await SELF.fetch(`https://study.saneax.in/api/learning/assignments/${body.assignment.id}/responses`, {
 				method: 'PUT',
 				headers: accessHeaders(studentEmail, true),
-				body: JSON.stringify({ questionId: question.id, answer: answers[question.id], confidence }),
+				body: JSON.stringify({ questionId: question.id, answer, confidence }),
 			});
 			expect(response.status).toBe(200);
 		}
@@ -495,6 +509,7 @@ describe('reviewed learning assignment', () => {
 			result: {
 				earned: number;
 				possible: number;
+				pendingMarks: number;
 				percentage: number;
 				corrections: Array<Record<string, unknown>>;
 				confidenceCalibration: {
@@ -507,16 +522,17 @@ describe('reviewed learning assignment', () => {
 				};
 			};
 		};
-		expect(result.result.earned).toBe(5);
-		expect(result.result.possible).toBe(6);
-		expect(result.result.percentage).toBe(83);
-		expect(result.result.corrections).toHaveLength(6);
+		expect(result.result.earned).toBe(1);
+		expect(result.result.possible).toBe(10);
+		expect(result.result.pendingMarks).toBe(8);
+		expect(result.result.percentage).toBe(10);
+		expect(result.result.corrections).toHaveLength(5);
 		expect(result.result.confidenceCalibration).toEqual({
-			confidentCorrect: 2,
+			confidentCorrect: 0,
 			confidentIncorrect: 1,
 			cautiousCorrect: 1,
 			cautiousIncorrect: 0,
-			uncertain: 2,
+			uncertain: 0,
 			unrated: 0,
 		});
 		for (const correction of result.result.corrections) {
@@ -554,9 +570,9 @@ describe('reviewed learning assignment', () => {
 			title: 'Rational numbers and exponents · diagnostic 1',
 			subject: 'Mathematics',
 			sequence: 1,
-			earned: 5,
-			possible: 6,
-			percentage: 83,
+			earned: 1,
+			possible: 5,
+			percentage: 20,
 		});
 		expect(historyBody.exercises[0].submittedAt).toBeTruthy();
 
@@ -569,7 +585,7 @@ describe('reviewed learning assignment', () => {
 		};
 		expect(detailBody.assignment.title).toBe('Rational numbers and exponents · diagnostic 1');
 		expect(detailBody.assignment.status).toBe('submitted');
-		expect(detailBody.assignment.result.corrections).toHaveLength(6);
+		expect(detailBody.assignment.result.corrections).toHaveLength(5);
 
 		const otherLearner = await SELF.fetch(`https://study.saneax.in/api/learning/history/${historyBody.exercises[0].id}`, {
 			headers: accessHeaders('student-b@example.test'),
@@ -615,8 +631,8 @@ describe('parent evidence view', () => {
 			assignments: Array<{ subject: string; status: string; earned: number; possible: number; evidence: unknown[] }>;
 		};
 		expect(body.student).toEqual({ id: 'student-a', displayName: 'Student A' });
-		expect(body.assignments[0]).toMatchObject({ subject: 'Mathematics', status: 'submitted', earned: 5, possible: 6 });
-		expect(body.assignments[0].evidence).toHaveLength(6);
+		expect(body.assignments[0]).toMatchObject({ subject: 'Mathematics', status: 'submitted', earned: 1, possible: 10 });
+		expect(body.assignments[0].evidence).toHaveLength(5);
 
 		const forbidden = await SELF.fetch('https://study.saneax.in/api/students/student-b/progress', {
 			headers: accessHeaders(parentEmail),

@@ -41,6 +41,15 @@ async function roadmapSubjects(): Promise<Array<{ subject: string; total: number
 	return body.tracks;
 }
 
+async function answerFor(question: { id: string; type: string }): Promise<Record<string, unknown>> {
+	const row = await env.DB.prepare('SELECT answer_json AS answerJson FROM questions WHERE id = ?')
+		.bind(question.id)
+		.first<{ answerJson: string }>();
+	expect(row).not.toBeNull();
+	const stored = JSON.parse(row!.answerJson) as Record<string, unknown>;
+	return question.type === 'short_response' || question.type === 'long_response' ? { text: stored.modelAnswer } : stored;
+}
+
 beforeAll(async () => {
 	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 	await env.DB.batch([
@@ -123,7 +132,7 @@ describe('demo learner works a chapter like a child', () => {
 				headers: accessHeaders(demoEmail, true),
 				body: JSON.stringify({
 					questionId: question.id,
-					answer: question.type === 'single_choice' ? { choice: question.options?.[0]?.id ?? 'a' } : { value: 1 },
+					answer: await answerFor(question),
 					confidence: 3,
 				}),
 			});
@@ -139,7 +148,7 @@ describe('demo learner works a chapter like a child', () => {
 			result: { earned: number; possible: number; corrections: Array<{ questionId: string; rationale: string }> };
 			rescheduled: boolean;
 		};
-		expect(result.result.possible).toBe(assignment.assignment.questions.length);
+		expect(result.result.possible).toBe(10);
 		expect(result.result.corrections.length).toBe(assignment.assignment.questions.length);
 		expect(result.rescheduled).toBe(true);
 
@@ -213,7 +222,7 @@ describe('demo learner switches class and resets', () => {
 				headers: accessHeaders(demoEmail, true),
 				body: JSON.stringify({
 					questionId: question.id,
-					answer: question.type === 'single_choice' ? { choice: 'a' } : { value: 1 },
+					answer: await answerFor(question),
 					confidence: 2,
 				}),
 			});
@@ -286,7 +295,7 @@ describe('demo learner switches class and resets', () => {
 				headers: accessHeaders(demoEmail, true),
 				body: JSON.stringify({
 					questionId: question.id,
-					answer: question.type === 'single_choice' ? { choice: 'a' } : { value: 1 },
+					answer: await answerFor(question),
 					confidence: 3,
 				}),
 			});

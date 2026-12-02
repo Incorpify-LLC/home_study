@@ -45,6 +45,15 @@ async function fetchPlan(email: string, learnerId = 'student-plan'): Promise<{ s
 	return { status: response.status, body: (await response.json()) as PlanPayload };
 }
 
+async function answerFor(question: { id: string; type: string }): Promise<Record<string, unknown>> {
+	const row = await env.DB.prepare('SELECT answer_json AS answerJson FROM questions WHERE id = ?')
+		.bind(question.id)
+		.first<{ answerJson: string }>();
+	expect(row).not.toBeNull();
+	const stored = JSON.parse(row!.answerJson) as Record<string, unknown>;
+	return question.type === 'short_response' || question.type === 'long_response' ? { text: stored.modelAnswer } : stored;
+}
+
 beforeAll(async () => {
 	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 	await env.DB.batch([
@@ -273,7 +282,7 @@ describe('parent verification of exercises', () => {
 				headers: accessHeaders(studentEmail, true),
 				body: JSON.stringify({
 					questionId: question.id,
-					answer: question.type === 'single_choice' ? { choice: question.options?.[0]?.id ?? 'a' } : { value: 1 },
+					answer: await answerFor(question),
 					confidence: 3,
 				}),
 			});

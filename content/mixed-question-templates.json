@@ -1,0 +1,763 @@
+{
+	"version": 1,
+	"examYear": 2027,
+	"mix": {
+		"single_choice": 2,
+		"short_response": 2,
+		"long_response": 1
+	},
+	"templates": [
+		{
+			"id": "template-viii-chem-matter-v2",
+			"topicId": "topic-viii-chem-matter",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Matter",
+			"keptMcqs": ["viii-chem-matter-q1-v2", "viii-chem-matter-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-physical-chemical-changes-v2",
+			"topicId": "topic-viii-chem-physical-chemical-changes",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Physical and Chemical Changes",
+			"keptMcqs": ["viii-chem-physical-chemical-changes-q1-v2", "viii-chem-physical-chemical-changes-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-elements-compounds-mixtures-v2",
+			"topicId": "topic-viii-chem-elements-compounds-mixtures",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Elements, Compounds and Mixtures",
+			"keptMcqs": ["viii-chem-elements-compounds-mixtures-q1-v2", "viii-chem-elements-compounds-mixtures-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-atomic-structure-v2",
+			"topicId": "topic-viii-chem-atomic-structure",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Atomic Structure",
+			"keptMcqs": ["viii-chem-atomic-structure-q1-v2", "viii-chem-atomic-structure-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-language-of-chemistry-v2",
+			"topicId": "topic-viii-chem-language-of-chemistry",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Language of Chemistry",
+			"keptMcqs": ["viii-chem-language-of-chemistry-q1-v2", "viii-chem-language-of-chemistry-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-chemical-reactions-v2",
+			"topicId": "topic-viii-chem-chemical-reactions",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Chemical Reactions",
+			"keptMcqs": ["viii-chem-chemical-reactions-q1-v2", "viii-chem-chemical-reactions-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-hydrogen-v2",
+			"topicId": "topic-viii-chem-hydrogen",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Hydrogen",
+			"keptMcqs": ["viii-chem-hydrogen-q1-v2", "viii-chem-hydrogen-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-water-v2",
+			"topicId": "topic-viii-chem-water",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Water",
+			"keptMcqs": ["viii-chem-water-q1-v2", "viii-chem-water-q2-v2"]
+		},
+		{
+			"id": "template-viii-chem-carbon-compounds-v2",
+			"topicId": "topic-viii-chem-carbon-compounds",
+			"classLevel": "VIII",
+			"subject": "Chemistry",
+			"title": "Carbon and its Compounds",
+			"keptMcqs": ["viii-chem-carbon-compounds-q1-v2", "viii-chem-carbon-compounds-q2-v2"]
+		},
+		{
+			"id": "template-viii-rational-exponents",
+			"topicId": "topic-viii-rational-exponents",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Rational numbers and exponents · diagnostic 1",
+			"keptMcqs": ["viii-rational-between", "viii-rational-inverse"]
+		},
+		{
+			"id": "template-viii-squares-cubes-puzzles-sets",
+			"topicId": "topic-viii-squares-cubes-puzzles-sets",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Squares, square roots, cubes, cube roots, number puzzles and sets",
+			"keptMcqs": ["viii-set-complement-intersection", "viii-cryptarithm-addition"]
+		},
+		{
+			"id": "template-viii-percentages-profit-discount-tax",
+			"topicId": "topic-viii-percentages-profit-discount-tax",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Percentages, profit, loss, overheads, discount and tax",
+			"keptMcqs": ["viii-successive-discount-equivalent", "viii-discount-and-tax"]
+		},
+		{
+			"id": "template-viii-simple-compound-interest",
+			"topicId": "topic-viii-simple-compound-interest",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Simple and compound interest",
+			"keptMcqs": ["viii-si-ci-first-year", "viii-compound-interest-half-yearly"]
+		},
+		{
+			"id": "template-viii-variation-time-work",
+			"topicId": "topic-viii-variation-time-work",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Direct and inverse variation; time and work",
+			"keptMcqs": ["viii-identify-inverse-variation", "viii-pipes-and-cistern-work"]
+		},
+		{
+			"id": "template-viii-algebraic-expressions-identities-factorisation",
+			"topicId": "topic-viii-algebraic-expressions-identities-factorisation",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Algebraic expressions, identities and factorisation",
+			"keptMcqs": ["viii-algebraic-identity-expansion", "viii-factorisation-by-grouping"]
+		},
+		{
+			"id": "template-viii-linear-equations-inequalities",
+			"topicId": "topic-viii-linear-equations-inequalities",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Linear equations and inequalities in one variable",
+			"keptMcqs": ["viii-inequality-reversal", "viii-consecutive-odd-word-problem"]
+		},
+		{
+			"id": "template-viii-quadrilaterals-euler-solids",
+			"topicId": "topic-viii-quadrilaterals-euler-solids",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Quadrilaterals, parallelograms and Euler's relation for solids",
+			"keptMcqs": ["viii-rhombus-diagonal-property", "viii-parallelogram-adjacent-angles"]
+		},
+		{
+			"id": "template-viii-construction-symmetry-circles-graphs",
+			"topicId": "topic-viii-construction-symmetry-circles-graphs",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Quadrilateral construction, reflection symmetry, circles and Cartesian graphs",
+			"keptMcqs": ["viii-quadrilateral-construction-data", "viii-circle-sector-definition"]
+		},
+		{
+			"id": "template-viii-mensuration-polygons-solids",
+			"topicId": "topic-viii-mensuration-polygons-solids",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Mensuration: trapezia, polygons, semicircles, cubes, cuboids and cylinders",
+			"keptMcqs": ["viii-semicircle-perimeter", "viii-cube-surface-area-ratio"]
+		},
+		{
+			"id": "template-viii-grouped-data-charts-probability",
+			"topicId": "topic-viii-grouped-data-charts-probability",
+			"classLevel": "VIII",
+			"subject": "Mathematics",
+			"title": "Grouped data, bar graphs, pie charts and experimental probability",
+			"keptMcqs": ["viii-class-mark-midpoint", "viii-experimental-probability-coin"]
+		},
+		{
+			"id": "template-viii-physics-matter-kinetic-theory",
+			"topicId": "topic-viii-physics-kinetic-molecular-theory",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Matter and the Kinetic Theory of Particles",
+			"keptMcqs": ["viii-physics-matter-q1", "viii-physics-matter-q2"]
+		},
+		{
+			"id": "template-viii-physics-measurement-density",
+			"topicId": "topic-viii-physics-physical-quantities-density",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Measurement of Density and Floatation",
+			"keptMcqs": ["viii-physics-measurement-q4", "viii-physics-measurement-q5"]
+		},
+		{
+			"id": "template-viii-physics-force-and-pressure",
+			"topicId": "topic-viii-physics-moment-and-pressure",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Turning Effect of Force and Fluid Pressure",
+			"keptMcqs": ["viii-physics-force-q4", "viii-physics-force-q5"]
+		},
+		{
+			"id": "template-viii-physics-energy-work-power",
+			"topicId": "topic-viii-physics-work-kinetic-potential-energy",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Work, Mechanical Energy, and Power",
+			"keptMcqs": ["viii-physics-energy-q4", "viii-physics-energy-q5"]
+		},
+		{
+			"id": "template-viii-physics-light-refraction-curved-mirrors",
+			"topicId": "topic-viii-physics-refraction-and-curved-mirrors",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Refraction of Light, Curved Mirrors, and Dispersion",
+			"keptMcqs": ["viii-physics-light-q2", "viii-physics-light-q3"]
+		},
+		{
+			"id": "template-viii-physics-heat-expansion-phase",
+			"topicId": "topic-viii-physics-thermal-expansion-and-heat",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Heat Transfer, Evaporation, and Thermal Expansion",
+			"keptMcqs": ["viii-physics-heat-q1", "viii-physics-heat-q2"]
+		},
+		{
+			"id": "template-viii-physics-sound-waves-characteristics",
+			"topicId": "topic-viii-physics-pitch-frequency-loudness",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Sound Characteristics, Musical Instruments, and Loudness",
+			"keptMcqs": ["viii-physics-sound-q3", "viii-physics-sound-q4"]
+		},
+		{
+			"id": "template-viii-physics-electricity-static-household",
+			"topicId": "topic-viii-physics-electrostatics-household-circuits",
+			"classLevel": "VIII",
+			"subject": "Physics",
+			"title": "Static Electricity, Household Circuits, and Safety",
+			"keptMcqs": ["viii-physics-electricity-q3", "viii-physics-electricity-q4"]
+		},
+		{
+			"id": "template-x-chem-periodic-properties-v2",
+			"topicId": "topic-x-chem-periodic-properties",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Periodic Table, Periodic Properties and Variations of Properties",
+			"keptMcqs": ["x-chem-periodic-properties-q1-v2", "x-chem-periodic-properties-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-chemical-bonding-v2",
+			"topicId": "topic-x-chem-chemical-bonding",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Chemical Bonding",
+			"keptMcqs": ["x-chem-chemical-bonding-q1-v2", "x-chem-chemical-bonding-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-acids-bases-salts-v2",
+			"topicId": "topic-x-chem-acids-bases-salts",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Acids, Bases and Salts",
+			"keptMcqs": ["x-chem-acids-bases-salts-q1-v2", "x-chem-acids-bases-salts-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-analytical-chemistry-v2",
+			"topicId": "topic-x-chem-analytical-chemistry",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Analytical Chemistry",
+			"keptMcqs": ["x-chem-analytical-chemistry-q1-v2", "x-chem-analytical-chemistry-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-mole-stoichiometry-v2",
+			"topicId": "topic-x-chem-mole-stoichiometry",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Mole Concept and Stoichiometry",
+			"keptMcqs": ["x-chem-mole-stoichiometry-q1-v2", "x-chem-mole-stoichiometry-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-electrolysis-v2",
+			"topicId": "topic-x-chem-electrolysis",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Electrolysis",
+			"keptMcqs": ["x-chem-electrolysis-q1-v2", "x-chem-electrolysis-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-metallurgy-v2",
+			"topicId": "topic-x-chem-metallurgy",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Metallurgy",
+			"keptMcqs": ["x-chem-metallurgy-q1-v2", "x-chem-metallurgy-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-hydrogen-chloride-v2",
+			"topicId": "topic-x-chem-hydrogen-chloride",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Hydrogen Chloride",
+			"keptMcqs": ["x-chem-hydrogen-chloride-q1-v2", "x-chem-hydrogen-chloride-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-ammonia-v2",
+			"topicId": "topic-x-chem-ammonia",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Ammonia",
+			"keptMcqs": ["x-chem-ammonia-q1-v2", "x-chem-ammonia-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-nitric-acid-v2",
+			"topicId": "topic-x-chem-nitric-acid",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Nitric Acid",
+			"keptMcqs": ["x-chem-nitric-acid-q1-v2", "x-chem-nitric-acid-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-sulphuric-acid-v2",
+			"topicId": "topic-x-chem-sulphuric-acid",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Sulphuric Acid",
+			"keptMcqs": ["x-chem-sulphuric-acid-q1-v2", "x-chem-sulphuric-acid-q2-v2"]
+		},
+		{
+			"id": "template-x-chem-organic-chemistry-v2",
+			"topicId": "topic-x-chem-organic-chemistry",
+			"classLevel": "X",
+			"subject": "Chemistry",
+			"title": "Organic Chemistry",
+			"keptMcqs": ["x-chem-organic-chemistry-q1-v2", "x-chem-organic-chemistry-q2-v2"]
+		},
+		{
+			"id": "template-x-gst",
+			"topicId": "topic-x-gst",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Goods and Services Tax",
+			"keptMcqs": ["x-gst-q1", "x-gst-q4"]
+		},
+		{
+			"id": "template-x-recurring-deposits",
+			"topicId": "topic-x-recurring-deposits",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Recurring deposit accounts",
+			"keptMcqs": ["x-rd-q2", "x-rd-q4"]
+		},
+		{
+			"id": "template-x-shares-dividends",
+			"topicId": "topic-x-shares-dividends",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Shares and dividends",
+			"keptMcqs": ["x-shares-q1", "x-shares-q4"]
+		},
+		{
+			"id": "template-x-linear-inequations",
+			"topicId": "topic-x-linear-inequations",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Linear inequations in one variable over N, W, Z and R",
+			"keptMcqs": ["x-ineq-q1", "x-ineq-q2"]
+		},
+		{
+			"id": "template-x-quadratics",
+			"topicId": "topic-x-quadratics",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Quadratic equations · diagnostic 1",
+			"keptMcqs": ["x-quadratic-roots", "x-quadratic-equal"]
+		},
+		{
+			"id": "template-x-ratio-proportion",
+			"topicId": "topic-x-ratio-proportion",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Ratio and proportion",
+			"keptMcqs": ["x-ratio-q2", "x-ratio-q5"]
+		},
+		{
+			"id": "template-x-factor-remainder",
+			"topicId": "topic-x-factor-remainder",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Factor and remainder theorems",
+			"keptMcqs": ["x-fact-q2", "x-fact-q4"]
+		},
+		{
+			"id": "template-x-matrices",
+			"topicId": "topic-x-matrices",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Matrices: operations and multiplication",
+			"keptMcqs": ["x-mat-q1", "x-mat-q3"]
+		},
+		{
+			"id": "template-x-progressions",
+			"topicId": "topic-x-progressions",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Arithmetic and geometric progressions",
+			"keptMcqs": ["x-prog-q3", "x-prog-q5"]
+		},
+		{
+			"id": "template-x-coordinate-geometry",
+			"topicId": "topic-x-coordinate-geometry",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Coordinate geometry: reflections, lines, and section formula",
+			"keptMcqs": ["x-coord-q1", "x-coord-q4"]
+		},
+		{
+			"id": "template-x-similarity",
+			"topicId": "topic-x-similarity",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Similarity of triangles and proportional theorems",
+			"keptMcqs": ["x-sim-q2", "x-sim-q4"]
+		},
+		{
+			"id": "template-x-loci",
+			"topicId": "topic-x-loci",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Loci and geometric paths",
+			"keptMcqs": ["x-loci-q1", "x-loci-q2"]
+		},
+		{
+			"id": "template-x-circles",
+			"topicId": "topic-x-circles",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Circle theorems, cyclic quadrilaterals, and tangents",
+			"keptMcqs": ["x-circ-q2", "x-circ-q5"]
+		},
+		{
+			"id": "template-x-constructions",
+			"topicId": "topic-x-constructions",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Geometrical constructions: tangents, incircles, and circumcircles",
+			"keptMcqs": ["x-const-q1", "x-const-q2"]
+		},
+		{
+			"id": "template-x-mensuration",
+			"topicId": "topic-x-mensuration",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Mensuration of cylinders, cones, and spheres",
+			"keptMcqs": ["x-mens-q2", "x-mens-q5"]
+		},
+		{
+			"id": "template-x-trigonometry",
+			"topicId": "topic-x-trigonometry",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Trigonometric identities and heights and distances",
+			"keptMcqs": ["x-trig-q1", "x-trig-q3"]
+		},
+		{
+			"id": "template-x-statistics",
+			"topicId": "topic-x-statistics",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Statistics: central tendency, histograms, and ogives",
+			"keptMcqs": ["x-stat-q2", "x-stat-q5"]
+		},
+		{
+			"id": "template-x-probability",
+			"topicId": "topic-x-probability",
+			"classLevel": "X",
+			"subject": "Mathematics",
+			"title": "Probability: sample spaces and single events",
+			"keptMcqs": ["x-prob-q1", "x-prob-q3"]
+		},
+		{
+			"id": "template-x-physics-turning-forces",
+			"topicId": "topic-x-physics-turning-forces",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Force",
+			"keptMcqs": ["x-physics-tf-q1", "x-physics-tf-q4"]
+		},
+		{
+			"id": "template-x-physics-work-energy-power",
+			"topicId": "topic-x-physics-work-energy-power",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Work, Energy and Power",
+			"keptMcqs": ["x-physics-wep-q1", "x-physics-wep-q4"]
+		},
+		{
+			"id": "template-x-physics-machines-conservation-energy",
+			"topicId": "topic-x-physics-machines-conservation-energy",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Machines",
+			"keptMcqs": ["x-physics-mach-q1", "x-physics-mach-q4"]
+		},
+		{
+			"id": "template-x-physics-refraction-tir",
+			"topicId": "topic-x-physics-refraction-tir",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Refraction of Light at Plane Surfaces",
+			"keptMcqs": ["x-physics-refr-q1", "x-physics-refr-q4"]
+		},
+		{
+			"id": "template-x-physics-lenses-spectrum-scattering",
+			"topicId": "topic-x-physics-lenses-spectrum-scattering",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Refraction through a Lens",
+			"keptMcqs": ["x-physics-lens-q5", "x-physics-lens-q6"]
+		},
+		{
+			"id": "template-x-physics-spectrum",
+			"topicId": "topic-x-physics-spectrum",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Spectrum",
+			"keptMcqs": ["x-physics-lens-q3", "x-physics-lens-q4"]
+		},
+		{
+			"id": "template-x-physics-sound",
+			"topicId": "topic-x-physics-sound",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Sound",
+			"keptMcqs": ["x-physics-snd-q3", "x-physics-snd-q4"]
+		},
+		{
+			"id": "template-x-physics-electricity",
+			"topicId": "topic-x-physics-electricity",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Current Electricity",
+			"keptMcqs": ["x-physics-elec-q7", "x-physics-elec-q8"]
+		},
+		{
+			"id": "template-x-physics-household-circuits",
+			"topicId": "topic-x-physics-household-circuits",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Household Circuits",
+			"keptMcqs": ["x-physics-elec-q6", "x-physics-elec-q4"]
+		},
+		{
+			"id": "template-x-physics-magnetism-induction",
+			"topicId": "topic-x-physics-magnetism-induction",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Electro-magnetism",
+			"keptMcqs": ["x-physics-mag-q1", "x-physics-mag-q4"]
+		},
+		{
+			"id": "template-x-physics-heat-calorimetry",
+			"topicId": "topic-x-physics-heat-calorimetry",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Calorimetry",
+			"keptMcqs": ["x-physics-heat-q3", "x-physics-heat-q4"]
+		},
+		{
+			"id": "template-x-physics-modern-physics",
+			"topicId": "topic-x-physics-modern-physics",
+			"classLevel": "X",
+			"subject": "Physics",
+			"title": "Radioactivity",
+			"keptMcqs": ["x-physics-nuc-q3", "x-physics-nuc-q4"]
+		},
+		{
+			"id": "template-xii-partnership-fundamentals",
+			"topicId": "topic-xii-partnership-fundamentals",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Partnership fundamentals · diagnostic 1",
+			"keptMcqs": ["xii-partnership-loan-interest", "xii-partnership-fixed-capital"]
+		},
+		{
+			"id": "template-xii-goodwill-valuation",
+			"topicId": "topic-xii-goodwill-valuation",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Goodwill: meaning, factors, average profit, weighted average, super profit and capitalisation",
+			"keptMcqs": ["xii-goodwill-as26-rule", "xii-goodwill-capitalised-average"]
+		},
+		{
+			"id": "template-xii-admission-partner",
+			"topicId": "topic-xii-admission-partner",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Admission of a partner: ratios, goodwill, revaluation, reserves and capital adjustment",
+			"keptMcqs": ["xii-admission-goodwill-not-in-cash", "xii-admission-workmen-compensation"]
+		},
+		{
+			"id": "template-xii-retirement-death",
+			"topicId": "topic-xii-retirement-death",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Retirement and death: gaining ratio, goodwill, revaluation, profit to date, capital and loan/executor accounts",
+			"keptMcqs": ["xii-death-pl-suspense", "xii-death-executor-transfer"]
+		},
+		{
+			"id": "template-xii-dissolution-firm",
+			"topicId": "topic-xii-dissolution-firm",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Dissolution: Section 48 settlement, realisation, partner loan/capital and bank accounts",
+			"keptMcqs": ["xii-dissolution-creditor-asset-takeover", "xii-dissolution-partner-loan-priority"]
+		},
+		{
+			"id": "template-xii-issue-of-shares",
+			"topicId": "topic-xii-issue-of-shares",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Issue of shares: par/premium, non-cash consideration, calls, over/undersubscription, pro-rata, forfeiture and reissue",
+			"keptMcqs": ["xii-shares-securities-premium-usage", "xii-shares-forfeiture-premium-rule"]
+		},
+		{
+			"id": "template-xii-issue-of-debentures",
+			"topicId": "topic-xii-issue-of-debentures",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Issue of debentures: par/premium/discount, collateral, non-cash consideration, redemption premium, interest and TDS",
+			"keptMcqs": ["xii-debentures-collateral-entry", "xii-debentures-loss-write-off-order"]
+		},
+		{
+			"id": "template-xii-redemption-of-debentures",
+			"topicId": "topic-xii-redemption-of-debentures",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Redemption of debentures: profits/capital, lump sum, DRR and DRI rules in syllabus",
+			"keptMcqs": ["xii-redemption-dri-deadline", "xii-redemption-drr-transfer-general-reserve"]
+		},
+		{
+			"id": "template-xii-final-accounts-companies",
+			"topicId": "topic-xii-final-accounts-companies",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Final accounts of companies: Schedule III Part I Balance Sheet and notes to accounts",
+			"keptMcqs": ["xii-final-accounts-bills-payable-head", "xii-final-accounts-unpaid-dividend"]
+		},
+		{
+			"id": "template-xii-financial-statement-analysis",
+			"topicId": "topic-xii-financial-statement-analysis",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Financial statement analysis: comparative and common-size statements",
+			"keptMcqs": ["xii-analysis-common-size-pl-base", "xii-analysis-horizontal-vs-vertical"]
+		},
+		{
+			"id": "template-xii-cash-flow-statement",
+			"topicId": "topic-xii-cash-flow-statement",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Cash flow statement under AS-3 using the indirect method",
+			"keptMcqs": ["xii-cfs-interest-paid-classification", "xii-cfs-dividend-received-manufacturing"]
+		},
+		{
+			"id": "template-xii-ratio-analysis",
+			"topicId": "topic-xii-ratio-analysis",
+			"classLevel": "XII",
+			"subject": "Accountancy",
+			"title": "Ratio analysis: liquidity, solvency, activity and profitability ratios in the syllabus",
+			"keptMcqs": ["xii-ratios-debtors-turnover-rule", "xii-ratios-operating-relationship"]
+		},
+		{
+			"id": "template-xii-commerce-business-environment",
+			"topicId": "topic-xii-commerce-business-environment",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Business Environment: Scanning, Dimensions, and SWOT Analysis",
+			"keptMcqs": ["xii-commerce-mod1-q1", "xii-commerce-mod1-q2"]
+		},
+		{
+			"id": "template-xii-commerce-capital-financial-planning",
+			"topicId": "topic-xii-commerce-capital-financial-planning",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Financial Planning, Capital Structure, and Capital Requirements",
+			"keptMcqs": ["xii-commerce-mod2-q1", "xii-commerce-mod2-q2"]
+		},
+		{
+			"id": "template-xii-commerce-equity-preference-shares",
+			"topicId": "topic-xii-commerce-equity-preference-shares",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Share Capital: Equity, Preference Shares, and Modern Equity Instruments",
+			"keptMcqs": ["xii-commerce-mod3-q1", "xii-commerce-mod3-q2"]
+		},
+		{
+			"id": "template-xii-commerce-debentures-loan-capital",
+			"topicId": "topic-xii-commerce-debentures-loan-capital",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Debentures, Institutional Lending, and Retained Earnings",
+			"keptMcqs": ["xii-commerce-mod4-q1", "xii-commerce-mod4-q2"]
+		},
+		{
+			"id": "template-xii-commerce-short-term-financing-banking",
+			"topicId": "topic-xii-commerce-short-term-financing-banking",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Short-Term Financing and Modern Electronic Banking Services",
+			"keptMcqs": ["xii-commerce-mod5-q1", "xii-commerce-mod5-q2"]
+		},
+		{
+			"id": "template-xii-commerce-management-nature-levels",
+			"topicId": "topic-xii-commerce-management-nature-levels",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Concept, Nature, Objectives, and Levels of Management",
+			"keptMcqs": ["xii-commerce-mod6-q1", "xii-commerce-mod6-q2"]
+		},
+		{
+			"id": "template-xii-commerce-principles-of-management",
+			"topicId": "topic-xii-commerce-principles-of-management",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Classical Management Principles: Scientific Management and Administrative Theory",
+			"keptMcqs": ["xii-commerce-mod7-q1", "xii-commerce-mod7-q2"]
+		},
+		{
+			"id": "template-xii-commerce-planning-organising-staffing",
+			"topicId": "topic-xii-commerce-planning-organising-staffing",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Management Processes I: Planning, Organisation Structures, and Staffing",
+			"keptMcqs": ["xii-commerce-mod8-q1", "xii-commerce-mod8-q2"]
+		},
+		{
+			"id": "template-xii-commerce-directing-controlling-coordination",
+			"topicId": "topic-xii-commerce-directing-controlling-coordination",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Management Processes II: Directing, Controlling Systems, and Coordination",
+			"keptMcqs": ["xii-commerce-mod9-q1", "xii-commerce-mod9-q2"]
+		},
+		{
+			"id": "template-xii-commerce-marketing-concept-functions-v2",
+			"topicId": "topic-xii-commerce-marketing-concept-functions",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Foundations of Marketing: Philosophies, Market Classification, and Core Functions",
+			"keptMcqs": ["xii-commerce-mod10-q1", "xii-commerce-mod10-q2-v2"]
+		},
+		{
+			"id": "template-xii-commerce-marketing-mix",
+			"topicId": "topic-xii-commerce-marketing-mix",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Marketing Mix Strategies: Product, Price, Place, and Promotion",
+			"keptMcqs": ["xii-commerce-mod11-q1", "xii-commerce-mod11-q2"]
+		},
+		{
+			"id": "template-xii-commerce-consumer-protection",
+			"topicId": "topic-xii-commerce-consumer-protection",
+			"classLevel": "XII",
+			"subject": "Commerce",
+			"title": "Consumer Protection: Rights, Responsibilities, CPA 2019, and Adjudication",
+			"keptMcqs": ["xii-commerce-mod12-q1", "xii-commerce-mod12-q2"]
+		}
+	]
+}

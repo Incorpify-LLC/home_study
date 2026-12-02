@@ -77,16 +77,17 @@ describe('Hero Path rewards', () => {
 		]);
 
 		const answerRows = await env.DB.prepare(
-			`SELECT questions.id, questions.answer_json AS answerJson, questions.options_json AS optionsJson
+			`SELECT questions.id, questions.question_type AS type, questions.answer_json AS answerJson, questions.options_json AS optionsJson
 			 FROM assignment_items
 			 JOIN questions ON questions.id = assignment_items.question_id
 			 WHERE assignment_items.assignment_id = ?
 			 ORDER BY assignment_items.position`,
 		)
 			.bind(assignmentId)
-			.all<{ id: string; answerJson: string; optionsJson: string | null }>();
+			.all<{ id: string; type: string; answerJson: string; optionsJson: string | null }>();
 		for (const [index, row] of answerRows.results.entries()) {
-			let answer = JSON.parse(row.answerJson) as { choice?: string; value?: number };
+			const stored = JSON.parse(row.answerJson) as { choice?: string; value?: number; modelAnswer?: string };
+			let answer = row.type === 'short_response' || row.type === 'long_response' ? { text: stored.modelAnswer, choice: undefined } : stored;
 			if (index === 0 && answer.choice && row.optionsJson) {
 				const alternatives = JSON.parse(row.optionsJson) as Array<{ id: string }>;
 				answer = { choice: alternatives.find((option) => option.id !== answer.choice)?.id ?? answer.choice };
@@ -260,7 +261,7 @@ describe('Hero Path rewards', () => {
 			).bind(quest?.templateId),
 		]);
 		const questions = await env.DB.prepare(
-			`SELECT questions.id, questions.answer_json AS answerJson
+			`SELECT questions.id, questions.question_type AS type, questions.answer_json AS answerJson
 			 FROM assignment_items JOIN questions ON questions.id = assignment_items.question_id
 			 WHERE assignment_items.assignment_id = 'hero-late-assignment' ORDER BY assignment_items.position`,
 		).all<{ id: string; answerJson: string }>();
@@ -268,7 +269,13 @@ describe('Hero Path rewards', () => {
 			const saved = await SELF.fetch('https://study.saneax.in/api/learning/assignments/hero-late-assignment/responses', {
 				method: 'PUT',
 				headers: accessHeaders('hero-recovery@example.test', true),
-				body: JSON.stringify({ questionId: question.id, answer: JSON.parse(question.answerJson) }),
+				body: JSON.stringify({
+					questionId: question.id,
+					answer:
+						question.type === 'short_response' || question.type === 'long_response'
+							? { text: (JSON.parse(question.answerJson) as { modelAnswer: string }).modelAnswer }
+							: JSON.parse(question.answerJson),
+				}),
 			});
 			expect(saved.status).toBe(200);
 		}
@@ -328,7 +335,7 @@ describe('Hero Path rewards', () => {
 			),
 		]);
 		const questions = await env.DB.prepare(
-			`SELECT questions.id, questions.answer_json AS answerJson
+			`SELECT questions.id, questions.question_type AS type, questions.answer_json AS answerJson
 			 FROM assignment_items JOIN questions ON questions.id = assignment_items.question_id
 			 WHERE assignment_items.assignment_id = ? ORDER BY assignment_items.position`,
 		)
@@ -338,7 +345,13 @@ describe('Hero Path rewards', () => {
 			const saved = await SELF.fetch(`https://study.saneax.in/api/learning/assignments/${currentBody.assignment.id}/responses`, {
 				method: 'PUT',
 				headers: accessHeaders('hero-streak@example.test', true),
-				body: JSON.stringify({ questionId: question.id, answer: JSON.parse(question.answerJson) }),
+				body: JSON.stringify({
+					questionId: question.id,
+					answer:
+						question.type === 'short_response' || question.type === 'long_response'
+							? { text: (JSON.parse(question.answerJson) as { modelAnswer: string }).modelAnswer }
+							: JSON.parse(question.answerJson),
+				}),
 			});
 			expect(saved.status).toBe(200);
 		}

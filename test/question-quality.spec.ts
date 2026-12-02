@@ -42,7 +42,7 @@ async function activeMcqs(): Promise<QuestionRow[]> {
 describe('reviewed MCQ quality gate', () => {
 	it('requires four unique options and one resolvable answer for every active MCQ', async () => {
 		const rows = await activeMcqs();
-		expect(rows.length).toBeGreaterThan(300);
+		expect(rows.length).toBe(188);
 
 		for (const row of rows) {
 			const options = JSON.parse(row.options_json) as Array<{ id: string; label: string }>;
@@ -97,7 +97,7 @@ describe('reviewed MCQ quality gate', () => {
 
 	it('keeps Chemistry distractors inside the question topic and removes generic chapter-recognition prompts', async () => {
 		const chemistry = (await activeMcqs()).filter((row) => row.subject === 'Chemistry');
-		expect(chemistry).toHaveLength(105);
+		expect(chemistry).toHaveLength(42);
 		expect(chemistry.every((row) => row.version === 2)).toBe(true);
 		expect(chemistry.every((row) => !row.prompt.startsWith('Which statement correctly describes'))).toBe(true);
 

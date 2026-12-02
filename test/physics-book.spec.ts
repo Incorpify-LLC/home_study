@@ -91,15 +91,15 @@ describe('Class X Physics follows the prescribed textbook', () => {
 
 		const lensIds = lens.questions.map((question) => question.id);
 		const spectrumIds = spectrum.questions.map((question) => question.id);
-		expect(lensIds).toContain('x-physics-lens-q1');
-		expect(lensIds).toContain('x-physics-lens-q2');
+		expect(lensIds).toContain('x-physics-lens-q5');
+		expect(lensIds).toContain('x-physics-lens-q6');
 		expect(lensIds).not.toContain('x-physics-lens-q3');
 		expect(spectrumIds).toContain('x-physics-lens-q3');
 		expect(spectrumIds).toContain('x-physics-lens-q4');
 
-		expect(spectrum.questions.filter((question) => question.type === 'numeric').length).toBeGreaterThanOrEqual(2);
-		expect(spectrum.questions.filter((question) => question.type === 'single_choice').length).toBeGreaterThanOrEqual(2);
-		expect(lens.questions.filter((question) => question.type === 'numeric').length).toBeGreaterThanOrEqual(2);
+		const expectedMix = ['long_response', 'short_response', 'short_response', 'single_choice', 'single_choice'];
+		expect(spectrum.questions.map((question) => question.type).sort()).toEqual(expectedMix);
+		expect(lens.questions.map((question) => question.type).sort()).toEqual(expectedMix);
 	});
 
 	it('keeps household circuits as its own chapter, apart from current electricity', async () => {
@@ -114,10 +114,16 @@ describe('Class X Physics follows the prescribed textbook', () => {
 		expect(householdIds).toContain('x-physics-elec-q6');
 		expect(householdIds).toContain('x-physics-elec-q4');
 		expect(currentIds).not.toContain('x-physics-elec-q6');
-		expect(currentIds).toContain('x-physics-elec-q1');
-		expect(currentIds).toContain('x-physics-elec-q3');
+		expect(currentIds).toContain('x-physics-elec-q7');
+		expect(currentIds).toContain('x-physics-elec-q8');
 
-		expect(current.questions.filter((question) => question.type === 'numeric').length).toBeGreaterThanOrEqual(2);
+		expect(current.questions.map((question) => question.type).sort()).toEqual([
+			'long_response',
+			'short_response',
+			'short_response',
+			'single_choice',
+			'single_choice',
+		]);
 		expect(household.questions.filter((question) => question.type === 'single_choice').length).toBeGreaterThanOrEqual(2);
 		expect(household.questions.length).toBeGreaterThanOrEqual(5);
 	});

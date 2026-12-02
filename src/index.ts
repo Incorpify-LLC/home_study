@@ -38,7 +38,7 @@ interface Env {
 
 const securityHeaders = {
 	'content-security-policy':
-		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-wh4lY8r+k0hmSgsd49YU/12vomf4DsFkfolT8Xkmlio='; style-src 'self' 'sha256-DKmC8YU7gfMF6vFlsasZse7KU4f1ZsjeziwzNCoT2VI='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
+		"default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; script-src 'self' 'sha256-bamSnx/e8pxuKo5AO+3pIGo6nJrkM+o7zuJbYzGMOr0='; style-src 'self' 'sha256-0Dped/CA85xn0p19/MgKWcdel4B20ILv2s69QK1eIvc='; style-src-attr 'unsafe-inline'; upgrade-insecure-requests",
 	'cross-origin-opener-policy': 'same-origin',
 	'cross-origin-resource-policy': 'same-origin',
 	'permissions-policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
@@ -121,6 +121,7 @@ type QuestionRecord = {
 	prompt: string;
 	optionsJson: string | null;
 	requiresRoughWork: number;
+	marks: number;
 	position: number;
 	responseJson: string | null;
 	confidence: number | null;
@@ -143,7 +144,7 @@ type CorrectionRecord = {
 	answerJson: string;
 	correctAnswerJson: string;
 	rationale: string;
-	score: number;
+	score: number | null;
 	confidence: number | null;
 };
 
@@ -459,6 +460,7 @@ async function assignmentQuestions(env: Env, assignmentId: string): Promise<Ques
 		        questions.prompt,
 		        questions.options_json AS optionsJson,
 		        questions.requires_rough_work AS requiresRoughWork,
+		        questions.marks,
 		        assignment_items.position,
 		        assignment_responses.answer_json AS responseJson,
 		        assignment_responses.confidence
@@ -479,13 +481,15 @@ async function assignmentQuestions(env: Env, assignmentId: string): Promise<Ques
 async function resultForAssignment(env: Env, assignmentId: string): Promise<Record<string, unknown>> {
 	const result = await env.DB.prepare(
 		`SELECT questions.id,
+		        questions.question_type AS type,
 		        questions.prompt,
 		        curriculum_topics.topic,
 		        questions.marks,
 		        attempts.answer_json AS answerJson,
 		        questions.answer_json AS correctAnswerJson,
 		        questions.rationale,
-		        COALESCE(attempts.final_score, attempts.objective_score, 0) AS score,
+		        attempts.final_score AS finalScore,
+		        attempts.objective_score AS objectiveScore,
 		        attempts.confidence
 		   FROM assignment_items
 		   JOIN questions ON questions.id = assignment_items.question_id
@@ -497,20 +501,45 @@ async function resultForAssignment(env: Env, assignmentId: string): Promise<Reco
 		  ORDER BY assignment_items.position`,
 	)
 		.bind(assignmentId)
-		.all<CorrectionRecord & { marks: number }>();
-	const corrections = result.results.map((row) => ({
-		questionId: row.id,
-		prompt: row.prompt,
-		topic: row.topic,
-		marks: row.marks,
-		answer: parseStoredJson<unknown>(row.answerJson),
-		correctAnswer: parseStoredJson<unknown>(row.correctAnswerJson),
-		rationale: row.rationale,
-		score: row.score,
-		confidence: row.confidence,
-	}));
-	const earned = corrections.reduce((sum, correction) => sum + correction.score * correction.marks, 0);
+		.all<
+			CorrectionRecord & {
+				type: string;
+				marks: number;
+				finalScore: number | null;
+				objectiveScore: number | null;
+			}
+		>();
+	const corrections = result.results.map((row) => {
+		const correctAnswer = parseStoredJson<Record<string, unknown>>(row.correctAnswerJson);
+		const constructed = row.type === 'short_response' || row.type === 'long_response';
+		return {
+			questionId: row.id,
+			type: row.type,
+			prompt: row.prompt,
+			topic: row.topic,
+			marks: row.marks,
+			answer: parseStoredJson<unknown>(row.answerJson),
+			correctAnswer,
+			...(constructed
+				? {
+						modelAnswer: typeof correctAnswer.modelAnswer === 'string' ? correctAnswer.modelAnswer : null,
+						criteria: Array.isArray(correctAnswer.criteria)
+							? (correctAnswer.criteria as Array<Record<string, unknown>>).map((criterion) => ({
+									id: String(criterion.id),
+									description: String(criterion.description ?? ''),
+									marks: Number(criterion.marks ?? 1),
+								}))
+							: [],
+					}
+				: {}),
+			rationale: row.rationale,
+			score: row.finalScore ?? row.objectiveScore ?? null,
+			confidence: row.confidence,
+		};
+	});
+	const earned = corrections.reduce((sum, correction) => sum + (correction.score ?? 0) * correction.marks, 0);
 	const possible = corrections.reduce((sum, correction) => sum + correction.marks, 0);
+	const pendingMarks = corrections.reduce((sum, correction) => sum + (correction.score === null ? correction.marks : 0), 0);
 	const confidenceCalibration = {
 		confidentCorrect: 0,
 		confidentIncorrect: 0,
@@ -520,6 +549,7 @@ async function resultForAssignment(env: Env, assignmentId: string): Promise<Reco
 		unrated: 0,
 	};
 	for (const correction of corrections) {
+		if (correction.score === null) continue;
 		if (correction.confidence === null) confidenceCalibration.unrated += 1;
 		else if (correction.confidence >= 4) {
 			if (correction.score === 1) confidenceCalibration.confidentCorrect += 1;
@@ -532,6 +562,7 @@ async function resultForAssignment(env: Env, assignmentId: string): Promise<Reco
 	return {
 		earned,
 		possible,
+		pendingMarks,
 		percentage: possible === 0 ? 0 : Math.round((earned / possible) * 100),
 		confidenceCalibration,
 		corrections,
@@ -568,6 +599,14 @@ async function assignmentPayload(env: Env, assignment: AssignmentRecord): Promis
 		throw new Error(`Invalid video resource for assignment template ${assignment.templateId}.`);
 	}
 	const totalModules = totalRow?.total ?? 0;
+	const hasWrittenQuestions = questions.some((question) => question.type === 'short_response' || question.type === 'long_response');
+	const instructionParts: string[] = [];
+	if (hasWrittenQuestions) {
+		instructionParts.push('Answer both multiple-choice questions and write the short and long responses.');
+		instructionParts.push('After submission, compare your writing with the model answer and self-check each marking criterion honestly.');
+	} else {
+		instructionParts.push('Answer every question, save as you go, and submit only when you are ready.');
+	}
 	const payload: Record<string, unknown> = {
 		id: assignment.id,
 		sequence: assignment.sequence,
@@ -576,7 +615,7 @@ async function assignmentPayload(env: Env, assignment: AssignmentRecord): Promis
 		classLevel: assignment.classLevel,
 		subject: assignment.subject,
 		title: assignment.title,
-		instructions: assignment.instructions,
+		instructions: instructionParts.join(' '),
 		estimatedMinutes: assignment.estimatedMinutes,
 		status: assignment.status,
 		video: {
@@ -600,6 +639,7 @@ async function assignmentPayload(env: Env, assignment: AssignmentRecord): Promis
 			prompt: question.prompt,
 			options: question.optionsJson ? parseStoredJson<unknown>(question.optionsJson) : null,
 			requiresRoughWork: question.requiresRoughWork === 1,
+			marks: question.marks,
 			position: question.position,
 			...(question.responseJson
 				? {
@@ -880,6 +920,13 @@ function validAnswer(type: string, answer: unknown, optionsJson: string | null):
 		if (!isObject(answer.pairs)) return false;
 		return Object.values(answer.pairs).every((value) => typeof value === 'string');
 	}
+	if (type === 'short_response' || type === 'long_response') {
+		if (typeof answer.text !== 'string') return false;
+		const length = answer.text.trim().length;
+		const minimum = 5;
+		const maximum = type === 'short_response' ? 600 : 4000;
+		return length >= minimum && length <= maximum;
+	}
 	return false;
 }
 
@@ -944,7 +991,7 @@ async function saveResponse(request: Request, env: Env, assignmentId: string): P
 	return json({ saved: true });
 }
 
-function scoreAnswer(type: string, expectedJson: string, actualJson: string): number {
+function scoreAnswer(type: string, expectedJson: string, actualJson: string): number | null {
 	const expected = parseStoredJson<Record<string, unknown>>(expectedJson);
 	const actual = parseStoredJson<Record<string, unknown>>(actualJson);
 	if (type === 'single_choice') return expected.choice === actual.choice ? 1 : 0;
@@ -953,7 +1000,31 @@ function scoreAnswer(type: string, expectedJson: string, actualJson: string): nu
 		return scoreMultipleSelect(expected as Parameters<typeof scoreMultipleSelect>[0], actual as Parameters<typeof scoreMultipleSelect>[1]);
 	if (type === 'matching')
 		return scoreMatching(expected as Parameters<typeof scoreMatching>[0], actual as Parameters<typeof scoreMatching>[1]);
+	// Constructed responses are never auto-scored: the learner self-checks them
+	// against the visible model answer and criteria after submission.
+	if (type === 'short_response' || type === 'long_response') return null;
 	return 0;
+}
+
+type MasteryAttempt = { type: string; score: number | null; marks: number };
+
+/**
+ * Mastery evidence only counts items whose final score is already known:
+ *   - objective questions (MCQ, numeric, matching) have a score at submission
+ *   - written questions count once the learner has self-checked them
+ * Un-self-checked written questions stay out of the ratio so they do not
+ * read as wrong answers before the learner has reflected on the model answer.
+ */
+function computeMasteryState(
+	attempted: MasteryAttempt[],
+	fallbackEarned: number,
+	fallbackPossible: number,
+): 'practised' | 'developing' | 'needs_review' {
+	const scored = attempted.filter((question) => question.score !== null);
+	const scoredEarned = scored.reduce((sum, question) => sum + (question.score ?? 0) * question.marks, 0);
+	const scoredPossible = scored.reduce((sum, question) => sum + question.marks, 0);
+	const ratio = scoredPossible === 0 ? (fallbackPossible === 0 ? 0 : fallbackEarned / fallbackPossible) : scoredEarned / scoredPossible;
+	return ratio >= 0.8 ? 'practised' : ratio >= 0.5 ? 'developing' : 'needs_review';
 }
 
 async function submitAssignment(request: Request, env: Env, assignmentId: string): Promise<Response> {
@@ -1013,10 +1084,9 @@ async function submitAssignment(request: Request, env: Env, assignmentId: string
 			question.elapsedSeconds,
 		),
 	);
-	const earned = attempted.reduce((sum, question) => sum + question.score * question.marks, 0);
+	const earned = attempted.reduce((sum, question) => sum + (question.score ?? 0) * question.marks, 0);
 	const possibleMarks = attempted.reduce((sum, question) => sum + question.marks, 0);
-	const ratio = possibleMarks === 0 ? 0 : earned / possibleMarks;
-	const masteryState = ratio >= 0.8 ? 'practised' : ratio >= 0.5 ? 'developing' : 'needs_review';
+	const masteryState = computeMasteryState(attempted, earned, possibleMarks);
 	statements.push(
 		env.DB.prepare(
 			`UPDATE assignments
@@ -1040,6 +1110,119 @@ async function submitAssignment(request: Request, env: Env, assignmentId: string
 		console.error('study plan reschedule failed after submission', error);
 	}
 	return json({ result: await resultForAssignment(env, assignment.id), rescheduled });
+}
+
+/**
+ * Learner self-check for constructed-response questions: after submitting, the
+ * learner compares their written answer with the visible model answer and
+ * marking criteria and selects the criteria genuinely covered. The awarded
+ * fraction is stored as the attempt's final score; nothing is auto-judged.
+ */
+async function selfCheckAssignment(request: Request, env: Env, assignmentId: string): Promise<Response> {
+	const user = await authenticatedUser(request, env);
+	const denied = studentOnly(user);
+	if (denied || !user)
+		return denied ?? json({ error: 'not_authenticated', message: 'A valid Cloudflare Access session is required.' }, 401);
+
+	const assignment = await assignmentRecord(env, user.id, assignmentId);
+	if (!assignment) return json({ error: 'not_found', message: 'Assignment not found.' }, 404);
+	if (assignment.status !== 'submitted' && assignment.status !== 'reviewed') {
+		return json({ error: 'not_submitted', message: 'Self-check becomes available after the chapter is submitted.' }, 409);
+	}
+
+	const body = await requestObject(request);
+	const answers = body?.answers;
+	if (!Array.isArray(answers) || answers.length === 0) {
+		return json({ error: 'invalid_request', message: 'A list of self-check answers is required.' }, 400);
+	}
+
+	const questions = await env.DB.prepare(
+		`SELECT questions.id,
+		        questions.question_type AS type,
+		        questions.answer_json AS answerJson,
+		        questions.marks AS marks,
+		        questions.topic_id AS topicId
+		   FROM assignment_items
+		   JOIN questions ON questions.id = assignment_items.question_id
+		  WHERE assignment_items.assignment_id = ?`,
+	)
+		.bind(assignmentId)
+		.all<{ id: string; type: string; answerJson: string; marks: number; topicId: string }>();
+	const byId = new Map(questions.results.map((row) => [row.id, row]));
+
+	const statements: D1PreparedStatement[] = [];
+	const seen = new Set<string>();
+	for (const entry of answers) {
+		if (!isObject(entry) || typeof entry.questionId !== 'string' || !Array.isArray(entry.criteria)) {
+			return json({ error: 'invalid_request', message: 'Each self-check needs a question id and its selected criteria.' }, 400);
+		}
+		const question = byId.get(entry.questionId);
+		if (!question || (question.type !== 'short_response' && question.type !== 'long_response')) {
+			return json({ error: 'invalid_answer', message: 'Self-check applies only to written-answer questions.' }, 400);
+		}
+		if (seen.has(entry.questionId)) {
+			return json({ error: 'invalid_request', message: 'Each written question may be self-checked once.' }, 400);
+		}
+		seen.add(entry.questionId);
+		const scheme = parseStoredJson<Record<string, unknown>>(question.answerJson);
+		const criteria = Array.isArray(scheme.criteria) ? (scheme.criteria as Array<Record<string, unknown>>) : [];
+		const criterionMarks = new Map(criteria.map((criterion) => [String(criterion.id), Number(criterion.marks ?? 1)]));
+		const selected = new Set<string>();
+		let awarded = 0;
+		for (const id of entry.criteria) {
+			if (typeof id !== 'string' || !criterionMarks.has(id)) {
+				return json({ error: 'invalid_answer', message: 'That marking criterion does not belong to this question.' }, 400);
+			}
+			if (selected.has(id)) continue;
+			selected.add(id);
+			awarded += criterionMarks.get(id) ?? 0;
+		}
+		const total = [...criterionMarks.values()].reduce((sum, marks) => sum + marks, 0);
+		const score = total > 0 ? Math.max(0, Math.min(1, awarded / total)) : 0;
+		statements.push(
+			env.DB.prepare(`UPDATE attempts SET final_score = ? WHERE assignment_id = ? AND question_id = ?`).bind(
+				score,
+				assignmentId,
+				entry.questionId,
+			),
+		);
+	}
+	// Mastery should track the latest self-checked score, not only the score at
+	// submission. Re-derive mastery from every scored attempt for this assignment
+	// and persist a fresh mastery event keyed to the chapter's topic.
+	const scoredAttempts = await env.DB.prepare(
+		`SELECT questions.question_type AS type,
+		        questions.marks AS marks,
+		        attempts.final_score AS finalScore,
+		        attempts.objective_score AS objectiveScore
+		   FROM assignment_items
+		   JOIN questions ON questions.id = assignment_items.question_id
+		   LEFT JOIN attempts
+		     ON attempts.assignment_id = assignment_items.assignment_id
+		    AND attempts.question_id = assignment_items.question_id
+		  WHERE assignment_items.assignment_id = ?`,
+	)
+		.bind(assignmentId)
+		.all<{ type: string; marks: number; finalScore: number | null; objectiveScore: number | null }>();
+	const masteryInputs = scoredAttempts.results.map((row) => ({
+		type: row.type,
+		marks: row.marks,
+		score: row.finalScore ?? row.objectiveScore ?? null,
+	}));
+	const topicId = questions.results[0]?.topicId ?? null;
+	if (topicId) {
+		const fallbackEarned = masteryInputs.reduce((sum, question) => sum + (question.score ?? 0) * question.marks, 0);
+		const fallbackPossible = masteryInputs.reduce((sum, question) => sum + question.marks, 0);
+		const masteryState = computeMasteryState(masteryInputs, fallbackEarned, fallbackPossible);
+		statements.push(
+			env.DB.prepare(
+				`INSERT INTO mastery_events (id, student_id, topic_id, state, evidence_attempt_id)
+				 VALUES (?, ?, ?, ?, NULL)`,
+			).bind(crypto.randomUUID(), user.id, topicId, masteryState),
+		);
+	}
+	await env.DB.batch(statements);
+	return json({ result: await resultForAssignment(env, assignmentId) });
 }
 
 async function studentProgress(request: Request, env: Env, studentId: string): Promise<Response> {
@@ -1067,11 +1250,16 @@ async function studentProgress(request: Request, env: Env, studentId: string): P
 		        assignments.submitted_at AS submittedAt,
 		        assignment_templates.title,
 		        assignment_templates.subject,
-		        COUNT(attempts.id) AS possible,
-		        COALESCE(SUM(COALESCE(attempts.final_score, attempts.objective_score, 0)), 0) AS earned
+		        COALESCE(SUM(CASE WHEN attempts.id IS NOT NULL THEN questions.marks ELSE 0 END), 0) AS possible,
+		        COALESCE(SUM(COALESCE(attempts.final_score, attempts.objective_score, 0) * questions.marks), 0) AS earned,
+		        COALESCE(SUM(CASE
+		            WHEN questions.question_type IN ('short_response', 'long_response')
+		                 AND (attempts.final_score IS NULL AND attempts.objective_score IS NULL)
+		            THEN questions.marks ELSE 0 END), 0) AS pending
 		 FROM assignments
 		 JOIN assignment_templates ON assignment_templates.id = assignments.template_id
 		 LEFT JOIN attempts ON attempts.assignment_id = assignments.id
+		 LEFT JOIN questions ON questions.id = attempts.question_id
 		 WHERE assignments.student_id = ?
 		 GROUP BY assignments.id, assignment_templates.id
 		 ORDER BY assignments.created_at DESC`,
@@ -1086,6 +1274,7 @@ async function studentProgress(request: Request, env: Env, studentId: string): P
 			subject: string;
 			possible: number;
 			earned: number;
+			pending: number;
 		}>();
 
 	const payload = await Promise.all(
@@ -1094,9 +1283,10 @@ async function studentProgress(request: Request, env: Env, studentId: string): P
 				assignment.status === 'submitted' || assignment.status === 'reviewed'
 					? ((await resultForAssignment(env, assignment.id)).corrections as unknown[])
 					: [];
+			const gradedPossible = Math.max(0, assignment.possible - assignment.pending);
 			return {
 				...assignment,
-				percentage: assignment.possible === 0 ? null : Math.round((assignment.earned / assignment.possible) * 100),
+				percentage: gradedPossible === 0 ? null : Math.round((assignment.earned / gradedPossible) * 100),
 				evidence,
 			};
 		}),
@@ -1331,6 +1521,7 @@ async function warmupExercises(request: Request, env: Env): Promise<Response> {
 			 FROM assignment_template_items
 			 JOIN questions ON questions.id = assignment_template_items.question_id
 			 WHERE assignment_template_items.template_id = ?
+			   AND questions.question_type = 'single_choice'
 			 ORDER BY assignment_template_items.position
 			 LIMIT 3`,
 		)
@@ -1774,6 +1965,11 @@ export default {
 		const submitMatch = pathname.match(/^\/api\/learning\/assignments\/([A-Za-z0-9-]+)\/submit$/);
 		if (submitMatch && request.method === 'POST') {
 			return submitAssignment(request, env, submitMatch[1]);
+		}
+
+		const selfCheckMatch = pathname.match(/^\/api\/learning\/assignments\/([A-Za-z0-9-]+)\/self-check$/);
+		if (selfCheckMatch && request.method === 'POST') {
+			return selfCheckAssignment(request, env, selfCheckMatch[1]);
 		}
 
 		const correctionsMatch = pathname.match(/^\/api\/learning\/assignments\/([A-Za-z0-9-]+)\/corrections$/);

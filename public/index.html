@@ -899,6 +899,30 @@
 			.correction-card p {
 				margin-bottom: var(--space-1);
 			}
+			.correction-card .self-check {
+				margin-top: var(--space-3);
+				padding-top: var(--space-3);
+				border-top: 1px solid var(--line);
+				display: flex;
+				flex-direction: column;
+				gap: var(--space-2);
+			}
+			.correction-card .self-check h4 {
+				margin: 0;
+				font-size: 0.95rem;
+			}
+			.correction-card .self-check .criteria-genuinely-covered {
+				margin: 0;
+				color: var(--muted);
+				font-size: 0.85rem;
+			}
+			.correction-card .self-check label.choice {
+				display: flex;
+				gap: var(--space-2);
+				align-items: flex-start;
+				padding: var(--space-1) 0;
+				border: 0;
+			}
 			.history-layout {
 				display: grid;
 				grid-template-columns: minmax(260px, 0.62fr) minmax(0, 1.38fr);
@@ -2173,6 +2197,7 @@
 
 			function answerText(answer) {
 				if (answer === null || answer === undefined) return 'Not answered yet';
+				if (typeof answer === 'object' && 'text' in answer) return answer.text;
 				if (typeof answer === 'object' && 'choice' in answer) return `Option ${answer.choice}`;
 				if (typeof answer === 'object' && 'value' in answer) return String(answer.value);
 				return JSON.stringify(answer);
@@ -3146,6 +3171,12 @@
 			function readAnswerFromForm(question) {
 				const fieldset = document.querySelector(`[data-question-id="${question.id}"]`);
 				if (!fieldset) return null;
+				if (question.type === 'short_response' || question.type === 'long_response') {
+					const textarea = fieldset.querySelector('textarea');
+					if (!textarea) return null;
+					const text = textarea.value.trim();
+					return text.length > 0 ? { text } : null;
+				}
 				if (question.type === 'numeric') return readNumericAnswer(fieldset);
 				if (question.type === 'multiple_select') {
 					const checked = Array.from(fieldset.querySelectorAll('input[type="checkbox"]:checked')).map((input) => input.value);
@@ -3248,7 +3279,50 @@
 				head.append(stateChip);
 				fieldset.append(head);
 
-				if (question.type === 'numeric') {
+				if (question.type === 'short_response' || question.type === 'long_response') {
+					const isLong = question.type === 'long_response';
+					const label = element('label', isLong ? 'Your written answer' : 'Your short answer', 'field');
+					const textarea = document.createElement('textarea');
+					textarea.rows = isLong ? 8 : 3;
+					textarea.id = `answer-${question.id}`;
+					textarea.disabled = submitted;
+					textarea.maxLength = isLong ? 4000 : 600;
+					textarea.setAttribute('aria-label', `Written answer for question ${index + 1}`);
+					textarea.placeholder = isLong ? 'Answer each part in order. Show your method.' : 'Write your answer in one or two sentences.';
+					if (saved && typeof saved.text === 'string') textarea.value = saved.text;
+					let syncTimer;
+					textarea.addEventListener('input', () => {
+						updateCounter();
+						updateQuestionState(question);
+						clearTimeout(syncTimer);
+						if (textarea.value.trim().length >= 5) syncTimer = setTimeout(() => saveQuestion(question), 1200);
+					});
+					textarea.addEventListener('blur', () => {
+						clearTimeout(syncTimer);
+						if (textarea.value.trim().length >= 5) saveQuestion(question);
+					});
+					label.append(textarea);
+					fieldset.append(label);
+					const counter = element('span', `${textarea.value.length}/${textarea.maxLength}`, 'char-counter');
+					counter.dataset.field = 'char-counter';
+					const hint = element('p', '', 'muted');
+					hint.dataset.field = 'written-hint';
+					hint.append(
+						document.createTextNode(
+							isLong
+								? 'Long-answer question: write in parts, as you would in the exam. It is reviewed after you submit. '
+								: 'Short-answer question: a precise sentence is enough. It is reviewed after you submit. ',
+						),
+						counter,
+					);
+					const updateCounter = () => {
+						const length = textarea.value.length;
+						counter.textContent = `${length}/${textarea.maxLength}`;
+						counter.dataset.tone = length > textarea.maxLength ? 'over' : length < 5 ? 'under' : 'ok';
+					};
+					updateCounter();
+					fieldset.append(hint);
+				} else if (question.type === 'numeric') {
 					const label = element('label', 'Your numeric answer', 'field');
 					const row = element('div', undefined, 'numeric-row');
 					const input = document.createElement('input');
@@ -3422,15 +3496,77 @@
 				return review;
 			}
 
+			function renderSelfCheck(item, assignmentId) {
+				const wrap = element('div', undefined, 'self-check');
+				const alreadyChecked = typeof item.score === 'number' && item.score !== null;
+				wrap.append(element('h4', alreadyChecked ? 'Update your self-check' : 'Marking-scheme self-check'));
+				wrap.append(
+					element(
+						'p',
+						alreadyChecked
+							? 'Your previous self-check is saved. Tick or untick criteria to revise the marks you awarded yourself, then save again. Be honest — the same evidence is visible to your parent.'
+							: 'Compare your written answer with the model answer above, then tick each marking point you genuinely covered. Be honest — this review is yours, and the same evidence is visible to your parent.',
+						'criteria-genuinely-covered',
+					),
+				);
+				const boxes = [];
+				const totalCriteriaMarks = (item.criteria ?? []).reduce((sum, c) => sum + (c.marks ?? 0), 0);
+				const awardedFraction = alreadyChecked ? Number(item.score) : 0;
+				const awardedMarks = Math.round(awardedFraction * totalCriteriaMarks);
+				const checkedIds = new Set();
+				let running = 0;
+				for (const criterion of item.criteria ?? []) {
+					if (!alreadyChecked) break;
+					const mark = criterion.marks ?? 1;
+					if (running + mark <= awardedMarks + 0.001) {
+						checkedIds.add(criterion.id);
+						running += mark;
+					}
+				}
+				for (const criterion of item.criteria ?? []) {
+					const label = element('label', undefined, 'choice');
+					const box = document.createElement('input');
+					box.type = 'checkbox';
+					box.dataset.criterionId = criterion.id;
+					if (alreadyChecked && checkedIds.has(criterion.id)) box.checked = true;
+					label.append(box, element('span', `${criterion.description} (${criterion.marks} mark${criterion.marks === 1 ? '' : 's'})`));
+					boxes.push(box);
+					wrap.append(label);
+				}
+				const save = element('button', alreadyChecked ? 'Update my self-check' : 'Save my self-check', 'secondary small');
+				save.type = 'button';
+				save.addEventListener('click', async () => {
+					save.disabled = true;
+					save.textContent = 'Saving…';
+					const criteria = boxes.filter((box) => box.checked).map((box) => box.dataset.criterionId);
+					const { ok, body } = await fetchJson(`/api/learning/assignments/${assignmentId}/self-check`, {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ answers: [{ questionId: item.questionId, criteria }] }),
+					});
+					if (!ok) {
+						window.alert(body?.message || 'The self-check could not be saved. Try again.');
+						save.disabled = false;
+						save.textContent = alreadyChecked ? 'Update my self-check' : 'Save my self-check';
+						return;
+					}
+					await openHistoryAssignment(assignmentId);
+				});
+				wrap.append(save);
+				return wrap;
+			}
+
 			function renderCorrections(assignment) {
 				const result = assignment.result;
 				const percent = result.possible ? Math.round((result.earned / result.possible) * 100) : 0;
 				const heading = element('div', undefined, 'history-detail-head');
 				const title = element('div');
+				const pendingNote =
+					result.pendingMarks > 0 ? ` · ${result.pendingMarks} mark${result.pendingMarks === 1 ? '' : 's'} pending self-check` : '';
 				title.append(
 					element('span', `${assignment.subject} · Chapter ${assignment.sequence}`, 'eyebrow'),
 					element('h3', assignment.title),
-					element('p', `${result.earned} of ${result.possible} correct`, 'muted'),
+					element('p', `${result.earned} of ${result.possible} correct${pendingNote}`, 'muted'),
 				);
 				const ring = element('div', undefined, 'score-ring');
 				ring.setAttribute('role', 'img');
@@ -3444,16 +3580,43 @@
 				const list = element('div', undefined, 'correction-list');
 				for (const item of result.corrections) {
 					const card = element('article', undefined, 'correction-card');
+					const constructed = item.type === 'short_response' || item.type === 'long_response';
 					card.dataset.correct = String(item.score === 1);
 					const head = element('div', undefined, 'actions');
 					head.append(element('strong', item.prompt));
-					const verdict = element('span', item.score === 1 ? 'Correct' : 'Needs correction', 'badge');
-					verdict.dataset.tone = item.score === 1 ? 'good' : 'warn';
+					let verdict;
+					if (constructed && item.score === null) {
+						verdict = element('span', 'Pending self-check', 'badge');
+						verdict.dataset.tone = 'warn';
+					} else if (constructed) {
+						verdict = element('span', `Self-checked: ${Math.round(item.score * item.marks)} of ${item.marks} marks`, 'badge');
+						verdict.dataset.tone = item.score === 1 ? 'good' : 'warn';
+					} else {
+						verdict = element('span', item.score === 1 ? 'Correct' : 'Needs correction', 'badge');
+						verdict.dataset.tone = item.score === 1 ? 'good' : 'warn';
+					}
 					head.append(verdict);
 					card.append(head);
 					card.append(element('p', `Your answer: ${answerText(item.answer)}`, 'meta'));
-					card.append(element('p', `Reviewed answer: ${answerText(item.correctAnswer)}`, 'meta'));
+					if (constructed) {
+						card.append(element('p', `Model answer: ${item.modelAnswer ?? '—'}`, 'meta'));
+					} else {
+						card.append(element('p', `Reviewed answer: ${answerText(item.correctAnswer)}`, 'meta'));
+					}
 					card.append(element('p', item.rationale, 'muted'));
+					if (constructed && item.score === null) card.append(renderSelfCheck(item, assignment.id));
+					if (constructed && typeof item.score === 'number') {
+						const summary = element('div', undefined, 'self-check-summary');
+						summary.append(
+							element(
+								'p',
+								`You awarded ${Math.round(item.score * item.marks * 10) / 10} of ${item.marks} marks in your last self-check.`,
+								'meta',
+							),
+						);
+						summary.append(renderSelfCheck(item, assignment.id));
+						card.append(summary);
+					}
 					list.append(card);
 				}
 				historyDetail.replaceChildren(heading, intro, guidance);
@@ -3585,7 +3748,9 @@
 				currentAssignment.result = body.result;
 				showMessage(feedback, 'Submitted. Your result is now in History.', 'success');
 				document.querySelector('.action-bar').hidden = true;
-				for (const control of document.querySelectorAll('#question-form input, #question-form select, #question-form button'))
+				for (const control of document.querySelectorAll(
+					'#question-form input, #question-form textarea, #question-form select, #question-form button',
+				))
 					control.disabled = true;
 				await loadHistory(currentAssignment.id);
 				setWorkspaceTab('student', 'history', true);
